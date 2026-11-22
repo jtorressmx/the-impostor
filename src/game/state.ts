@@ -322,6 +322,9 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
             ? { ...initialState(defaultGameData()), rankingOpen: true }
             : state;
       case 'ranking':
+         if (action.open && match?.phase.kind === 'result' && seriesComplete(data)) {
+            return { ...state, match: null, rankingOpen: true };
+         }
          return !match ? { ...state, rankingOpen: action.open } : state;
       case 'new-series':
          return seriesComplete(data) && (!match || match.phase.kind === 'result')

@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { POINTS, standings } from '../game/rules';
+import { POINTS, seriesComplete, standings } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { GameData, Standing } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
@@ -51,7 +51,7 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
             />
          </View>
          <Text accessibilityRole="header" face="sans800" style={styles.title}>
-            Clasificación
+            {seriesComplete(data) ? 'Resultados finales' : 'Clasificación'}
          </Text>
          {!rows.length ? (
             <View style={styles.empty}>

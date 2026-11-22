@@ -126,11 +126,13 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
             </Panel>
          ) : null}
          <Action
-            label={complete ? 'Volver al inicio' : 'Jugar otra vez'}
+            label={complete ? 'Ver resultados finales' : 'Siguiente ronda'}
             icon={ArrowRightIcon}
             trailing
             variant="primary"
-            onPress={() => dispatch(complete ? { type: 'quit' } : startRoundAction())}
+            onPress={() =>
+               dispatch(complete ? { type: 'ranking', open: true } : startRoundAction())
+            }
          />
       </Page>
    );
