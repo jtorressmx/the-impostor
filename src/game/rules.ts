@@ -1,4 +1,4 @@
-import { CATEGORIES } from './categories';
+import { getPackages, normalizePackageSelection } from './categories';
 import type {
    Debate,
    GameData,
@@ -104,7 +104,11 @@ export function rosterProblem(data: GameData): string | null {
 export function setupProblem(data: GameData): string | null {
    const problem = rosterProblem(data);
    if (problem) return problem;
-   if (!CATEGORIES.length) return 'El catálogo necesita al menos una palabra.';
+   const packages = getPackages(data.customPackages);
+   if (!packages.length) return 'El catálogo necesita al menos una palabra.';
+   if (!packages.some(({ id }) => data.setup.packageIds.includes(id))) {
+      return 'Elige al menos un paquete de palabras.';
+   }
    return null;
 }
 
@@ -150,7 +154,10 @@ export function dealRound(data: GameData, usedWords: string[], number: number, s
    const draw = roundRandom(seed);
    const { setup } = data;
    const players = setup.players.map(({ id, name }) => ({ id, name: name.trim() }));
-   const pool = CATEGORIES.flatMap(({ id, words }) =>
+   const selected = normalizePackageSelection(setup.packageIds);
+   const packages = getPackages(data.customPackages).filter(({ id }) => selected.includes(id));
+   if (!packages.length) throw new Error('At least one word package is required.');
+   const pool = packages.flatMap(({ id, words }) =>
       words.map((entry) => ({ ...entry, key: id + ':' + entry.word }))
    );
    const used = new Set(usedWords);
@@ -178,6 +185,7 @@ export function dealRound(data: GameData, usedWords: string[], number: number, s
       seconds: setup.seconds ?? recommendedSeconds(players.length),
       impostorHint: setup.impostorHint,
       impostorGuess: setup.impostorGuess,
+      packageIds: packages.map(({ id }) => id),
    };
    return { round, usedWords: [...used] };
 }

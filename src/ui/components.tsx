@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 import {
    Animated,
    Easing,
@@ -14,6 +14,7 @@ import {
    type TextStyle,
    type ViewStyle,
    TextInput,
+   type TextInputInstance,
    useWindowDimensions,
    View,
 } from 'react-native';
@@ -303,6 +304,8 @@ export function ArmedAction({
 }
 
 type FieldProps = {
+   multiline?: boolean;
+   inputRef?: Ref<TextInputInstance>;
    label: string;
    value: string;
    onChange: (value: string) => void;
@@ -318,6 +321,8 @@ type FieldProps = {
  * Renders a controlled native text field.
  * @param props The field configuration.
  * @param props.label The accessible name of the field.
+ * @param props.inputRef Optional reference for focusing the native input.
+ * @param props.multiline Whether the field accepts multiple lines of text.
  * @param props.value The current field value.
  * @param props.onChange Receives the edited text.
  * @param props.maxLength The maximum accepted input length.
@@ -329,6 +334,8 @@ type FieldProps = {
  * @returns The editable field.
  */
 export function Field({
+   multiline = false,
+   inputRef,
    label,
    value,
    onChange,
@@ -342,6 +349,9 @@ export function Field({
    const fontFamily = useInputFont();
    return (
       <TextInput
+         ref={inputRef}
+         multiline={multiline}
+         textAlignVertical={multiline ? 'top' : 'center'}
          accessibilityLabel={label}
          value={value}
          onChangeText={onChange}

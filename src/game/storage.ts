@@ -1,3 +1,12 @@
+import {
+   CATEGORIES,
+   FAMILY_PACKAGE_ID,
+   getPackages,
+   normalizePackageSelection,
+   packageProblem,
+   type Category,
+   type WordEntry,
+} from './categories';
 import { emptyStats, MAX_NAME, MAX_PLAYERS, MAX_ROUNDS, MIN_PLAYERS, nameKey } from './rules';
 import type { GameData, Player, Ranking, Setup, Stats } from './types';
 
@@ -18,6 +27,7 @@ function defaultSetup(): Setup {
       roundLimit: 5,
       impostorHint: false,
       impostorGuess: true,
+      packageIds: CATEGORIES.filter(({ id }) => id !== FAMILY_PACKAGE_ID).map(({ id }) => id),
    };
 }
 
@@ -93,9 +103,14 @@ function readStats(value: Record<string, unknown>): Stats {
  * Recovers configuration with valid defaults for missing fields.
  * @param value The saved settings.
  * @param players The recovered active roster.
+ * @param customPackages The validated custom packages.
  * @returns The validated settings.
  */
-function readSetup(value: Record<string, unknown>, players: Player[]): Setup {
+function readSetup(
+   value: Record<string, unknown>,
+   players: Player[],
+   customPackages: Category[]
+): Setup {
    const fallback = defaultSetup();
    return {
       players: players.length >= MIN_PLAYERS ? players : fallback.players,
@@ -110,11 +125,47 @@ function readSetup(value: Record<string, unknown>, players: Player[]): Setup {
       impostorHint: value.impostorHint === true,
       impostorGuess:
          typeof value.impostorGuess === 'boolean' ? value.impostorGuess : fallback.impostorGuess,
+      packageIds: Array.isArray(value.packageIds)
+         ? normalizePackageSelection(
+              getPackages(customPackages)
+                 .filter(({ id }) => list(value.packageIds).includes(id))
+                 .map(({ id }) => id)
+           )
+         : fallback.packageIds,
       roundLimit: Math.min(
          MAX_ROUNDS,
          value.roundLimit === 0 ? 0 : count(value.roundLimit) || fallback.roundLimit
       ),
    };
+}
+
+/**
+ * Restores complete custom packages with complete entries and unique words.
+ * @param value The untrusted saved packages.
+ * @returns Valid custom packages without name or identifier collisions.
+ */
+function readCustomPackages(value: unknown): Category[] {
+   const packages: Category[] = [];
+   for (const saved of list(value)) {
+      if (
+         !isRecord(saved) ||
+         typeof saved.id !== 'string' ||
+         typeof saved.name !== 'string' ||
+         !Array.isArray(saved.words)
+      )
+         continue;
+      const words: WordEntry[] = [];
+      const entries = list(saved.words);
+      for (const entry of entries) {
+         if (isRecord(entry) && typeof entry.word === 'string' && typeof entry.hint === 'string') {
+            words.push({ word: entry.word.trim(), hint: entry.hint.trim() });
+         }
+      }
+      if (words.length !== entries.length) continue;
+      const pack: Category = { id: saved.id, name: saved.name.trim(), words };
+      if (!packageProblem(pack, getPackages(packages))) packages.push(pack);
+   }
+   return packages;
 }
 
 /**
@@ -135,7 +186,7 @@ function readRoster(value: unknown): Player[] {
  * @returns The default persistent game data.
  */
 export function defaultGameData(): GameData {
-   return { setup: defaultSetup(), ranking: {}, completedRounds: 0 };
+   return { setup: defaultSetup(), ranking: {}, completedRounds: 0, customPackages: [] };
 }
 
 /**
@@ -229,10 +280,12 @@ export function restoreGameData(
    const savedSetup = isRecord(saved.setup) ? saved.setup : {};
    const roster = readRoster(savedSetup.players);
    const ranking = readRanking(saved.ranking);
+   const customPackages = readCustomPackages(saved.customPackages);
    if (saved.version === gameDataVersion)
       return {
-         setup: readSetup(savedSetup, roster),
+         setup: readSetup(savedSetup, roster, customPackages),
          ranking,
+         customPackages,
          completedRounds: count(saved.completedRounds),
       };
 
@@ -243,10 +296,12 @@ export function restoreGameData(
    );
    const setup = readSetup(
       savedSetup,
-      activePlayers.length >= MIN_PLAYERS ? activePlayers : roster
+      activePlayers.length >= MIN_PLAYERS ? activePlayers : roster,
+      customPackages
    );
    return {
       setup,
+      customPackages,
       ranking: mergeLegacyRanking(ranking, tables, setup.players),
       completedRounds: 0,
    };

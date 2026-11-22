@@ -36,10 +36,11 @@ import {
    TrophyIcon,
 } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
+import { PackageSelectionScreen } from './PackageScreens';
 
 type Props = { data: GameData; dispatch: (action: GameAction) => void };
 type SubpageProps = Props & { onBack: () => void };
-type Step = 'setup' | 'players' | 'time' | 'rounds';
+type Step = 'setup' | 'players' | 'time' | 'rounds' | 'packages';
 const roundOptions = Array.from({ length: MAX_ROUNDS + 1 }, (_, limit) => ({
    value: limit,
    label: limit === 0 ? 'Sin límite' : limit === 1 ? '1 ronda' : `${limit} rondas`,
@@ -47,7 +48,7 @@ const roundOptions = Array.from({ length: MAX_ROUNDS + 1 }, (_, limit) => ({
 const instructions = [
    [
       'Reparte',
-      'Pasad el móvil. Cada jugador mira su carta en secreto: todos ven la misma palabra, menos el impostor.',
+      'Elegid los paquetes de la ronda y pasad el móvil. Cada jugador mira su carta en secreto: todos ven la misma palabra, menos el impostor.',
    ],
    [
       'Describe',
@@ -199,6 +200,10 @@ export function SetupScreen({
       return (
          <PlayersPage data={data} dispatch={dispatch} save={save} onBack={() => setStep('setup')} />
       );
+   if (step === 'packages')
+      return (
+         <PackageSelectionScreen data={data} dispatch={dispatch} onBack={() => setStep('setup')} />
+      );
    if (step === 'time')
       return <DebateTimePage data={data} dispatch={dispatch} onBack={() => setStep('setup')} />;
    if (step === 'rounds')
@@ -301,6 +306,24 @@ export function SetupScreen({
                   </View>
                </View>
             </View>
+            <Pressable
+               accessibilityRole="button"
+               accessibilityLabel="Paquetes de palabras"
+               onPress={() => setStep('packages')}
+               style={({ pressed }) => [
+                  styles.surface,
+                  styles.packageCard,
+                  pressed && styles.settingPressed,
+               ]}
+            >
+               <View style={[layout.fill, layout.stack]}>
+                  <Text face="sans700" style={styles.packageTitle}>
+                     Paquetes de palabras
+                  </Text>
+                  <Text style={layout.muted}>Paquetes seleccionados</Text>
+               </View>
+               <ArrowRightIcon size={20} color={color.muted} />
+            </Pressable>
             <View style={styles.settings}>
                <SetupToggle
                   icon={BulbIcon}
@@ -637,6 +660,8 @@ function SetupOptionsPage<Value extends number | null>({
 }
 
 const styles = StyleSheet.create({
+   packageCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
+   packageTitle: { fontSize: 18 },
    numericControl: { flexDirection: 'row', alignItems: 'center', gap: 12 },
    numericInput: { flex: 1, minWidth: 0, minHeight: 64, fontSize: 26, textAlign: 'center' },
    center: { textAlign: 'center' },

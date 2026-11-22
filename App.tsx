@@ -6,11 +6,13 @@ import {
    SafeAreaView,
 } from 'react-native-safe-area-context';
 
+import { getPackages } from './src/game/categories';
 import type { GameAction } from './src/game/state';
 import type { GameState } from './src/game/types';
 import { useGame } from './src/game/useGame';
 import { DebateScreen } from './src/screens/DebateScreen';
 import { LoadingScreen } from './src/screens/LoadingScreen';
+import { RoundPackagesScreen } from './src/screens/PackageScreens';
 import { RankingScreen } from './src/screens/RankingScreen';
 import { ResultScreen } from './src/screens/ResultScreen';
 import { RevealScreen } from './src/screens/RevealScreen';
@@ -45,6 +47,14 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
 
    const { phase, round } = match;
    switch (phase.kind) {
+      case 'packages':
+         return (
+            <RoundPackagesScreen
+               round={round}
+               packages={getPackages(data.customPackages)}
+               dispatch={dispatch}
+            />
+         );
       case 'reveal':
          return <RevealScreen key={round.number} round={round} phase={phase} dispatch={dispatch} />;
       case 'ready': {
@@ -103,7 +113,7 @@ function GameStartup(): ReactElement {
 
    return (
       <PresentationViewport
-         enabled={!phase || phase === 'vote' || phase === 'debate'}
+         enabled={!phase || phase === 'packages' || phase === 'vote' || phase === 'debate'}
          scope={orientationScope}
       >
          <SafeAreaView

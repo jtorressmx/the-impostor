@@ -1,3 +1,4 @@
+import type { Category } from './categories';
 export type Player = { id: string; name: string };
 
 export type Setup = {
@@ -7,6 +8,7 @@ export type Setup = {
    roundLimit: number;
    impostorHint: boolean;
    impostorGuess: boolean;
+   packageIds: string[];
 };
 
 export type Stats = {
@@ -19,7 +21,12 @@ export type Stats = {
 
 export type Ranking = Record<string, Stats & { name: string }>;
 export type Standing = Player & Stats;
-export type GameData = { setup: Setup; ranking: Ranking; completedRounds: number };
+export type GameData = {
+   setup: Setup;
+   ranking: Ranking;
+   completedRounds: number;
+   customPackages: Category[];
+};
 
 export type Round = {
    number: number;
@@ -31,6 +38,7 @@ export type Round = {
    seconds: number;
    impostorHint: boolean;
    impostorGuess: boolean;
+   packageIds: string[];
 };
 
 export type Outcome = {
@@ -46,6 +54,7 @@ export type Debate = {
    pending: string | null;
 };
 export type RoundPhase =
+   | { kind: 'packages' }
    | { kind: 'reveal'; index: number; visible: boolean; seen: boolean }
    | { kind: 'ready'; until: number; resume: Debate | null }
    | Debate

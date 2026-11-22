@@ -1,4 +1,11 @@
 import {
+   getPackages,
+   normalizePackageSelection,
+   packageProblem,
+   togglePackageSelection,
+   type Category,
+} from './categories';
+import {
    COUNTDOWN_SECONDS,
    deadline,
    dealRound,
@@ -23,7 +30,9 @@ export type GameAction =
    | { type: 'reset-data' }
    | { type: 'ranking'; open: boolean }
    | { type: 'start'; seed: number }
+   | { type: 'create-package'; pack: Category }
    | { type: 'quit' }
+   | { type: 'confirm-packages'; packageIds: string[]; seed: number }
    | { type: 'toggle-role' }
    | { type: 'see-role' }
    | { type: 'next-role'; now: number }
@@ -39,6 +48,7 @@ type MatchAction = Extract<
    GameAction,
    {
       type:
+         | 'confirm-packages'
          | 'toggle-role'
          | 'see-role'
          | 'next-role'
@@ -127,6 +137,38 @@ function play(state: GameState, action: MatchAction): GameState {
    const { phase, round, expelled } = match;
 
    switch (action.type) {
+      case 'confirm-packages': {
+         if (
+            phase.kind !== 'packages' ||
+            action.packageIds.length === 0 ||
+            !action.packageIds.every((id) =>
+               getPackages(state.data.customPackages).some((pack) => pack.id === id)
+            )
+         )
+            return state;
+         const configuration: GameData = {
+            ...state.data,
+            setup: {
+               ...state.data.setup,
+               players: round.players,
+               impostors: round.impostorIds.length,
+               seconds: round.seconds,
+               impostorHint: round.impostorHint,
+               impostorGuess: round.impostorGuess,
+               packageIds: action.packageIds,
+            },
+         };
+         const dealt = dealRound(configuration, state.usedWords, round.number, action.seed);
+         return {
+            ...state,
+            usedWords: dealt.usedWords,
+            match: {
+               ...match,
+               round: dealt.round,
+               phase: { kind: 'reveal', index: 0, seen: false, visible: false },
+            },
+         };
+      }
       case 'see-role':
          if (phase.kind !== 'reveal' || phase.seen) return state;
          return { ...state, match: { ...match, phase: { ...phase, seen: true } } };
@@ -263,13 +305,47 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
    const { data, match } = state;
    const { setup } = data;
    switch (action.type) {
+      case 'create-package':
+         if (
+            match ||
+            state.rankingOpen ||
+            packageProblem(action.pack, getPackages(data.customPackages))
+         )
+            return state;
+         return {
+            ...state,
+            data: {
+               ...data,
+               customPackages: [
+                  ...data.customPackages,
+                  {
+                     ...action.pack,
+                     name: action.pack.name.trim(),
+                     words: action.pack.words.map(({ word, hint }) => ({
+                        word: word.trim(),
+                        hint: hint.trim(),
+                     })),
+                  },
+               ],
+               setup: {
+                  ...setup,
+                  packageIds: togglePackageSelection(setup.packageIds, action.pack.id),
+               },
+            },
+         };
       case 'setup':
          return {
             ...state,
             data: {
                ...data,
                completedRounds: action.patch.roundLimit === 0 ? 0 : data.completedRounds,
-               setup: { ...setup, ...action.patch },
+               setup: {
+                  ...setup,
+                  ...action.patch,
+                  packageIds: normalizePackageSelection(
+                     action.patch.packageIds ?? setup.packageIds
+                  ),
+               },
             },
          };
       case 'add-player':
@@ -345,15 +421,14 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
          }
          if (setupProblem(data)) return match ? { ...state, match: null } : state;
          const roundNumber = state.roundNumber + 1;
-         const { round, usedWords } = dealRound(data, state.usedWords, roundNumber, action.seed);
+         const { round } = dealRound(data, state.usedWords, roundNumber, action.seed);
          return {
             ...state,
             roundNumber,
-            usedWords,
             match: {
                round,
                expelled: [],
-               phase: { kind: 'reveal', index: 0, visible: false, seen: false },
+               phase: { kind: 'packages' },
             },
          };
       }
