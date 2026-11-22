@@ -14,7 +14,7 @@ import { LoadingScreen } from './src/screens/LoadingScreen';
 import { RankingScreen } from './src/screens/RankingScreen';
 import { ResultScreen } from './src/screens/ResultScreen';
 import { RevealScreen } from './src/screens/RevealScreen';
-import { DebateCountdown, QuitConfirmation } from './src/screens/RoundControls';
+import { DebateCountdown, QuitConfirmation, ResultCountdown } from './src/screens/RoundControls';
 import { SetupScreen } from './src/screens/SetupScreen';
 import { VoteScreen } from './src/screens/VotingScreens';
 import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
@@ -56,7 +56,11 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
       case 'vote':
          return <VoteScreen match={match} dispatch={dispatch} />;
       case 'result':
-         return <ResultScreen data={data} match={match} end={phase.end} dispatch={dispatch} />;
+         return (
+            <ResultCountdown key={round.number}>
+               <ResultScreen data={data} match={match} end={phase.end} dispatch={dispatch} />
+            </ResultCountdown>
+         );
    }
 }
 

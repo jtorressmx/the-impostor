@@ -1,6 +1,7 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { COUNTDOWN_SECONDS } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { Player } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
@@ -213,6 +214,22 @@ export function GuessScreen({
             </Text>
          ) : null}
       </Page>
+   );
+}
+
+/**
+ * Delays the winner screen with a three-second countdown.
+ * @param props The completed round's content.
+ * @param props.children The winner screen shown when the countdown ends.
+ * @returns The countdown or the winner screen over the shared background.
+ */
+export function ResultCountdown({ children }: { children: ReactNode }): ReactElement {
+   const [until] = useState(() => Date.now() + COUNTDOWN_SECONDS * 1000);
+   const seconds = useCountdown(until);
+   return seconds > 0 ? (
+      <CountdownFace label="Resultado de la ronda" name="¿Quién ganó?" seconds={seconds} />
+   ) : (
+      <>{children}</>
    );
 }
 
