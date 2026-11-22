@@ -596,7 +596,9 @@ function SetupOptionsPage<Value extends number | null>({
                <Field
                   label={inputLabel}
                   value={draft}
-                  onChange={setDraft}
+                  onChange={(next) => {
+                     if (/^\d*$/.test(next)) setDraft(next);
+                  }}
                   maxLength={16}
                   inputMode="numeric"
                   onSubmit={saveCustom}
