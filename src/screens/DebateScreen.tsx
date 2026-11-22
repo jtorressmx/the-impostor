@@ -11,7 +11,7 @@ import { Action, Eyebrow, IconAction, layout, Page } from '../ui/components';
 import { ExpulsionIllustration } from '../ui/GameIllustration';
 import { ArrowRightIcon, ArrowLeftIcon, BulbIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
-import { GuessSheet, PlayerChoice, QuitButton } from './RoundControls';
+import { GuessScreen, PlayerChoice, QuitButton } from './RoundControls';
 
 const ring = 124;
 const circumference = 2 * Math.PI * ring;
@@ -49,13 +49,14 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    const voteOpen = !clock.limited || clock.timeUp;
    const choosingExpulsion = phase.pausedAt !== null && !phase.pending;
    useEffect(() => {
-      if (Platform.OS !== 'android' || phase.pausedAt === null) return;
+      if (Platform.OS !== 'android' || (phase.pausedAt === null && !guessOpen)) return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-         if (!phase.pending) dispatch({ type: 'resume-debate', now: Date.now() });
+         if (guessOpen) setGuessOpen(false);
+         else if (!phase.pending) dispatch({ type: 'resume-debate', now: Date.now() });
          return true;
       });
       return () => subscription.remove();
-   }, [dispatch, phase.pausedAt, phase.pending]);
+   }, [dispatch, guessOpen, phase.pausedAt, phase.pending]);
    if (choosingExpulsion) {
       return (
          <ExpulsionPicker
@@ -74,6 +75,19 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
             onResolve={(guessed) =>
                dispatch({ type: 'resolve-expulsion', guessed, now: Date.now() })
             }
+         />
+      );
+   }
+   if (guessOpen && !clock.timeUp && phase.pausedAt === null) {
+      return (
+         <GuessScreen
+            players={remaining.players}
+            impostorIds={remaining.impostorIds}
+            onClose={() => setGuessOpen(false)}
+            onConfirm={(id) => {
+               dispatch({ type: 'guess', id, now: Date.now() });
+               setGuessOpen(false);
+            }}
          />
       );
    }
@@ -168,23 +182,12 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
             ) : null}
             {!clock.timeUp ? (
                <Action
-                  label="El impostor adivinó la palabra"
+                  label="Los impostores adivinaron la palabra"
                   variant="quiet"
                   onPress={() => setGuessOpen(true)}
                />
             ) : null}
          </View>
-         {guessOpen && !clock.timeUp && phase.pausedAt === null ? (
-            <GuessSheet
-               players={remaining.players}
-               impostorIds={remaining.impostorIds}
-               onClose={() => setGuessOpen(false)}
-               onConfirm={(id) => {
-                  dispatch({ type: 'guess', id, now: Date.now() });
-                  setGuessOpen(false);
-               }}
-            />
-         ) : null}
       </Page>
    );
 }

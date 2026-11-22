@@ -4,8 +4,9 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import type { GameAction } from '../game/state';
 import type { Player } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
-import { Action, ConfirmationSheet, Eyebrow, layout, Sheet } from '../ui/components';
-import { CloseIcon } from '../ui/icons/UiIcons';
+import { typeSize } from '../theme/tokens';
+import { Action, ConfirmationSheet, Eyebrow, IconAction, layout, Page } from '../ui/components';
+import { ArrowLeftIcon, CloseIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
 
 /**
@@ -164,9 +165,9 @@ type GuessProps = {
  * @param props.description The outcome if the guess is confirmed.
  * @param props.onConfirm Receives the impostor who guessed correctly.
  * @param props.onClose Dismisses the confirmation.
- * @returns The guess confirmation sheet.
+ * @returns The guess confirmation screen over the shared game background.
  */
-export function GuessSheet({
+export function GuessScreen({
    players,
    impostorIds,
    description = 'La ronda termina ahora y ganan los impostores.',
@@ -179,12 +180,31 @@ export function GuessSheet({
    const valid = guesser !== null && impostorIds.includes(guesser);
    const chosen = players.find(({ id }) => id === selected);
    return (
-      <Sheet title="El impostor adivinó la palabra" onClose={onClose}>
+      <Page
+         footer={
+            <Action
+               label="Confirmar acierto"
+               variant="primary"
+               disabled={!valid}
+               onPress={() => {
+                  if (valid && guesser) onConfirm(guesser);
+               }}
+            />
+         }
+      >
+         <View style={styles.guessHeader}>
+            <IconAction icon={ArrowLeftIcon} label="Volver al debate" onPress={onClose} />
+         </View>
+         <Text accessibilityRole="header" face="sans800" style={styles.guessTitle}>
+            Los impostores adivinaron la palabra
+         </Text>
          <Text style={layout.muted}>{description}</Text>
          {!single ? (
             <View style={layout.stack}>
-               <Eyebrow>¿Quién la ha adivinado?</Eyebrow>
-               <PlayerChoice players={players} selected={selected} onSelect={setSelected} />
+               <Text face="sans700" style={styles.guessQuestion}>
+                  ¿Quién la ha adivinado?
+               </Text>
+               <PlayerChoice players={players} selected={selected} onSelect={setSelected} square />
             </View>
          ) : null}
          {chosen && !valid ? (
@@ -192,19 +212,7 @@ export function GuessSheet({
                {chosen.name} no es impostor. Solo un impostor puede adivinar la palabra.
             </Text>
          ) : null}
-         <View style={layout.row}>
-            <Action label="Cancelar" style={layout.fill} onPress={onClose} />
-            <Action
-               label="Confirmar"
-               variant="primary"
-               style={layout.fill}
-               disabled={!valid}
-               onPress={() => {
-                  if (valid && guesser) onConfirm(guesser);
-               }}
-            />
-         </View>
-      </Sheet>
+      </Page>
    );
 }
 
@@ -289,6 +297,9 @@ function CountdownFace({
 }
 
 const styles = StyleSheet.create({
+   guessHeader: { height: 64, justifyContent: 'center', alignItems: 'flex-start' },
+   guessTitle: { fontSize: typeSize.display },
+   guessQuestion: { fontSize: typeSize.section },
    countdown: {
       flex: 1,
       alignItems: 'center',

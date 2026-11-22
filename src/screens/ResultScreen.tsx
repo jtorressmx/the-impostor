@@ -42,7 +42,6 @@ function names(people: Player[]): string {
 function reasonText(match: Match, end: RoundEnd): string {
    const impostors = match.round.players.filter(({ id }) => match.round.impostorIds.includes(id));
    const hidden = impostors.filter(({ id }) => !match.expelled.includes(id));
-   const guesser = match.round.players.find(({ id }) => id === end.guesserId);
    switch (end.reason) {
       case 'atrapados':
          return impostors.length === 1
@@ -55,11 +54,7 @@ function reasonText(match: Match, end: RoundEnd): string {
       case 'tiempo':
          return `${names(hidden)} ${hidden.length > 1 ? 'quedaron' : 'quedó'} sin descubrir.`;
       case 'adivinada':
-         return guesser
-            ? match.expelled.includes(guesser.id)
-               ? `${guesser.name} fue descubierto, pero adivinó la palabra.`
-               : `${guesser.name} adivinó la palabra secreta.`
-            : 'Se adivinó la palabra secreta.';
+         return 'Los impostores adivinaron la palabra secreta.';
    }
 }
 
