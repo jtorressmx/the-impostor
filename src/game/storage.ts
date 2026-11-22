@@ -17,6 +17,7 @@ function defaultSetup(): Setup {
       seconds: null,
       roundLimit: 5,
       impostorHint: false,
+      impostorGuess: true,
    };
 }
 
@@ -107,6 +108,8 @@ function readSetup(value: Record<string, unknown>, players: Player[]): Setup {
             ? value.seconds
             : fallback.seconds,
       impostorHint: value.impostorHint === true,
+      impostorGuess:
+         typeof value.impostorGuess === 'boolean' ? value.impostorGuess : fallback.impostorGuess,
       roundLimit: Math.min(
          MAX_ROUNDS,
          value.roundLimit === 0 ? 0 : count(value.roundLimit) || fallback.roundLimit

@@ -177,6 +177,7 @@ export function dealRound(data: GameData, usedWords: string[], number: number, s
       starterId: players[draw(players.length)].id,
       seconds: setup.seconds ?? recommendedSeconds(players.length),
       impostorHint: setup.impostorHint,
+      impostorGuess: setup.impostorGuess,
    };
    return { round, usedWords: [...used] };
 }

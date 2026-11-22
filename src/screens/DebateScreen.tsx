@@ -72,13 +72,14 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
          <ExpulsionResult
             player={revealed}
             impostor={round.impostorIds.includes(revealed.id)}
+            canGuess={round.impostorGuess}
             onResolve={(guessed) =>
                dispatch({ type: 'resolve-expulsion', guessed, now: Date.now() })
             }
          />
       );
    }
-   if (guessOpen && !clock.timeUp && phase.pausedAt === null) {
+   if (round.impostorGuess && guessOpen && !clock.timeUp && phase.pausedAt === null) {
       return (
          <GuessScreen
             players={remaining.players}
@@ -180,7 +181,7 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                   onPress={() => dispatch({ type: 'pause-debate', now: Date.now() })}
                />
             ) : null}
-            {!clock.timeUp ? (
+            {round.impostorGuess && !clock.timeUp ? (
                <Action
                   label="Los impostores adivinaron la palabra"
                   variant="quiet"
@@ -248,16 +249,19 @@ function ExpulsionPicker({
  * @param props The public role and available decisions.
  * @param props.player The expelled participant.
  * @param props.impostor Whether the participant was an impostor.
+ * @param props.canGuess Whether the round permits a final word guess.
  * @param props.onResolve Receives whether the last guess was correct.
  * @returns The role reveal and its result choices.
  */
 function ExpulsionResult({
    player,
    impostor,
+   canGuess,
    onResolve,
 }: {
    player: Player;
    impostor: boolean;
+   canGuess: boolean;
    onResolve: (guessed: boolean) => void;
 }): ReactElement {
    return (
@@ -273,14 +277,14 @@ function ExpulsionResult({
             >
                era {impostor ? 'impostor' : 'inocente'}
             </Text>
-            {impostor ? (
+            {impostor && canGuess ? (
                <View style={styles.lastChance}>
                   <Eyebrow>Última oportunidad</Eyebrow>
                   <Text face="sans600">{player.name} puede intentar adivinar la palabra.</Text>
                </View>
             ) : null}
          </View>
-         {impostor ? (
+         {impostor && canGuess ? (
             <View style={layout.row}>
                <Action
                   label="Adivinó"

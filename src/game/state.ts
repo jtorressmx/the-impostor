@@ -191,6 +191,7 @@ function play(state: GameState, action: MatchAction): GameState {
       }
       case 'resolve-expulsion': {
          if (phase.kind !== 'debate' || !phase.pending) return state;
+         if (action.guessed && !round.impostorGuess) return state;
          if (action.guessed && round.impostorIds.includes(phase.pending)) {
             return finishGuess(state, match, phase.pending);
          }
@@ -231,6 +232,7 @@ function play(state: GameState, action: MatchAction): GameState {
       }
       case 'guess': {
          const allowed =
+            round.impostorGuess &&
             phase.kind === 'debate' &&
             phase.pausedAt === null &&
             (round.seconds === 0 || action.now < deadline(round, phase));

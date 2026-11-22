@@ -11,6 +11,7 @@ import {
    MIN_PLAYERS,
    nameKey,
    newId,
+   POINTS,
    recommendedSeconds,
    seriesComplete,
    setupProblem,
@@ -59,7 +60,7 @@ const instructions = [
    ],
    [
       'Votación final',
-      'Se abre al acabar el tiempo. Elegid juntos tantos sospechosos como impostores sigan ocultos. Si descubrís a todos, ganan los civiles; si queda alguno, ganan los impostores. Durante el debate, un impostor también puede ganar si adivina la palabra.',
+      'Se abre al acabar el tiempo. Elegid juntos tantos sospechosos como impostores sigan ocultos. Si descubrís a todos, ganan los civiles; si queda alguno, ganan los impostores. Con «Adivinar palabra» activado, un impostor también puede ganar si acierta la palabra durante el debate o en su última oportunidad tras ser expulsado.',
    ],
 ];
 
@@ -309,6 +310,15 @@ export function SetupScreen({
                   description="Recibe una palabra relacionada para disimular."
                   checked={setup.impostorHint}
                   onChange={(impostorHint) => dispatch({ type: 'setup', patch: { impostorHint } })}
+               />
+               <SetupToggle
+                  icon={BulbIcon}
+                  title="Adivinar palabra"
+                  description={`Quien acierte gana ${POINTS.impostorGuess} puntos y la ronda para los impostores.`}
+                  checked={setup.impostorGuess}
+                  onChange={(impostorGuess) =>
+                     dispatch({ type: 'setup', patch: { impostorGuess } })
+                  }
                />
                <SetupLink
                   icon={ClockIcon}

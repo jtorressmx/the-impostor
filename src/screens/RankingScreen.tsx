@@ -137,7 +137,7 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
                   />
                   <ScoreRule
                      icon={BulbIcon}
-                     label="El impostor adivina la palabra durante el debate"
+                     label="Con «Adivinar palabra» activado, el impostor acierta la palabra"
                      points={`+${POINTS.impostorGuess}`}
                      accent
                   />

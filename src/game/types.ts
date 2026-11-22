@@ -6,6 +6,7 @@ export type Setup = {
    seconds: number | null;
    roundLimit: number;
    impostorHint: boolean;
+   impostorGuess: boolean;
 };
 
 export type Stats = {
@@ -29,6 +30,7 @@ export type Round = {
    starterId: string;
    seconds: number;
    impostorHint: boolean;
+   impostorGuess: boolean;
 };
 
 export type Outcome = {
