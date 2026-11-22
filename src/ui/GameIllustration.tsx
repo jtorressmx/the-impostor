@@ -1,14 +1,20 @@
-import type { ReactElement } from 'react';
+import { useId, type ReactElement } from 'react';
 import {
    Image,
    StyleSheet,
    type ImageSourcePropType,
    type ImageStyle,
    type StyleProp,
+   View,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import civilExit from '../assets/adios_civil.png';
 import impostorExit from '../assets/adios_impostor.png';
+import cover from '../assets/portada.png';
+import { ThemeText as Text } from '../theme/fonts';
+import { typeSize } from '../theme/tokens';
+import { color, space } from './theme';
 
 /**
  * Displays a decorative game illustration without cropping it.
@@ -46,6 +52,45 @@ export function ExpulsionIllustration({ impostor }: { impostor: boolean }): Reac
    return <GameIllustration source={impostor ? impostorExit : civilExit} />;
 }
 
+/**
+ * Renders the game's cover illustration and wordmark.
+ * @param props The cover sizing options.
+ * @param props.artHeight The height of the illustration.
+ * @returns The game cover.
+ */
+export function GameCover({ artHeight = 240 }: { artHeight?: number }): ReactElement {
+   const fade = 'cover-fade-' + useId().replace(/[^a-z0-9-]/gi, '');
+   return (
+      <View style={styles.cover}>
+         <GameIllustration source={cover} style={{ height: artHeight }} />
+         <Svg pointerEvents="none" style={styles.coverFade} width="100%" height="40%" aria-hidden>
+            <Defs>
+               <LinearGradient id={fade} x2="0%" y2="100%">
+                  <Stop offset="0%" stopColor={color.background} stopOpacity={0} />
+                  <Stop offset="100%" stopColor={color.background} />
+               </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill={`url(#${fade})`} />
+         </Svg>
+         <Text accessibilityRole="header" face="sans800" style={styles.brand}>
+            IMPOSTOR
+         </Text>
+      </View>
+   );
+}
+
 const styles = StyleSheet.create({
    illustration: { alignSelf: 'center', width: '100%', height: 216, maxWidth: 360 },
+   cover: { alignSelf: 'center', alignItems: 'center', width: '100%' },
+   coverFade: { position: 'absolute', bottom: 0 },
+   brand: {
+      position: 'absolute',
+      bottom: space.sm,
+      fontSize: typeSize.display,
+      fontWeight: '800',
+      letterSpacing: -1.7,
+      textAlign: 'center',
+      textShadowColor: color.background,
+      textShadowRadius: 8,
+   },
 });

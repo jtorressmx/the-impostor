@@ -1,8 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { BackHandler, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import cover from '../assets/portada.png';
 import group from '../assets/todos_felices.png';
 import {
    availableName,
@@ -22,7 +20,7 @@ import { startRoundAction, type GameAction } from '../game/state';
 import type { GameData } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
 import { Action, Field, IconAction, layout, Page, Sheet } from '../ui/components';
-import { GameIllustration } from '../ui/GameIllustration';
+import { GameCover, GameIllustration } from '../ui/GameIllustration';
 import type { IconComponent } from '../ui/icons/base';
 import {
    ArrowLeftIcon,
@@ -169,22 +167,7 @@ export function SetupScreen({
          }
       >
          <View style={styles.header}>
-            <GameIllustration source={cover} style={styles.coverArt} />
-            <Svg pointerEvents="none" style={styles.coverFade} width="100%" height={95} aria-hidden>
-               <Defs>
-                  <LinearGradient id="setup-cover-fade" x2="0%" y2="100%">
-                     <Stop offset="0%" stopColor={color.background} stopOpacity={0} />
-                     <Stop offset="100%" stopColor={color.background} />
-                  </LinearGradient>
-               </Defs>
-               <Rect width="100%" height="100%" fill="url(#setup-cover-fade)" />
-            </Svg>
-            <Text accessibilityRole="header" face="sans800" style={styles.brand}>
-               <Text face="sans800" style={styles.brandAccent}>
-                  IM
-               </Text>
-               POSTOR
-            </Text>
+            <GameCover />
             <View style={styles.headerActions}>
                <IconAction
                   label="Cómo se juega"
@@ -561,18 +544,6 @@ const styles = StyleSheet.create({
    divider: { height: StyleSheet.hairlineWidth, backgroundColor: color.border },
    header: { paddingTop: 52, alignItems: 'center' },
    headerActions: { position: 'absolute', top: space.xs, right: 0, flexDirection: 'row', gap: 4 },
-   brand: {
-      position: 'absolute',
-      bottom: space.sm,
-      fontSize: 44,
-      letterSpacing: -1.7,
-      textAlign: 'center',
-      textShadowColor: color.background,
-      textShadowRadius: 8,
-   },
-   coverArt: { height: 240 },
-   coverFade: { position: 'absolute', bottom: 0 },
-   brandAccent: { color: color.accent, fontSize: 44 },
    start: { borderRadius: radius.pill },
    helpArt: { height: 128 },
    helpRow: { gap: 4, paddingVertical: 6 },

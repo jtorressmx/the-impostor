@@ -60,6 +60,8 @@ export const easing = {
    pop: [0.2, 1.3, 0.4, 1],
 } as const;
 
+export const loadingMotion = { duration: 1100 } as const;
+
 export const motion = {
    rise: { label: 'Ascenso', duration: 450, offset: 14 },
    deal: { label: 'Reparto', duration: 550, offset: 48, angle: '5deg' },

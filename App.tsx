@@ -1,12 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import {
-   ActivityIndicator,
-   BackHandler,
-   Platform,
-   StatusBar,
-   StyleSheet,
-   View,
-} from 'react-native';
+import { BackHandler, Platform, StatusBar, StyleSheet } from 'react-native';
 import {
    initialWindowMetrics,
    SafeAreaProvider,
@@ -17,13 +10,14 @@ import type { GameAction } from './src/game/state';
 import type { GameState } from './src/game/types';
 import { useGame } from './src/game/useGame';
 import { DebateScreen } from './src/screens/DebateScreen';
+import { LoadingScreen } from './src/screens/LoadingScreen';
 import { RankingScreen } from './src/screens/RankingScreen';
 import { ResultScreen } from './src/screens/ResultScreen';
 import { RevealScreen } from './src/screens/RevealScreen';
 import { DebateCountdown, QuitConfirmation } from './src/screens/RoundControls';
 import { SetupScreen } from './src/screens/SetupScreen';
 import { VerdictScreen, VoteScreen } from './src/screens/VotingScreens';
-import { ThemeFonts, ThemeText } from './src/theme/fonts';
+import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
 import { GameBackdrop } from './src/ui/GameBackdrop';
 import { color } from './src/ui/theme';
 
@@ -77,11 +71,12 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
 }
 
 /**
- * Starts the game without inputs and restores local settings and rankings.
- * @returns The Expo game root.
+ * Shows the startup screen until saved data and font loading are settled.
+ * @returns The game inside its safe area.
  */
-export default function App(): ReactElement {
+function GameStartup(): ReactElement {
    const { state, dispatch, save, storageError } = useGame();
+   const fontsPending = useThemeFontsPending();
    const [quitOpen, setQuitOpen] = useState(false);
    const phase = state?.match?.phase.kind;
    const rankingOpen = state?.rankingOpen;
@@ -99,37 +94,42 @@ export default function App(): ReactElement {
    }, [dispatch, phase, rankingOpen]);
 
    return (
+      <SafeAreaView style={styles.surface} edges={phase === 'reveal' ? [] : undefined}>
+         <StatusBar barStyle="light-content" />
+         <GameBackdrop />
+         {storageError ? (
+            <ThemeText accessibilityRole="alert" style={styles.notice}>
+               El guardado local no está disponible. Puedes seguir jugando.
+            </ThemeText>
+         ) : null}
+         {state && !fontsPending ? (
+            <GameScreen state={state} dispatch={dispatch} save={save} />
+         ) : (
+            <LoadingScreen />
+         )}
+         {quitOpen ? (
+            <QuitConfirmation
+               bottom={phase === 'reveal'}
+               onClose={() => setQuitOpen(false)}
+               onConfirm={() => {
+                  setQuitOpen(false);
+                  dispatch({ type: 'quit' });
+               }}
+            />
+         ) : null}
+      </SafeAreaView>
+   );
+}
+
+/**
+ * Starts the game with safe area and font providers.
+ * @returns The Expo game root.
+ */
+export default function App(): ReactElement {
+   return (
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
          <ThemeFonts>
-            <SafeAreaView style={styles.surface} edges={phase === 'reveal' ? [] : undefined}>
-               <StatusBar barStyle="light-content" />
-               <GameBackdrop />
-               {storageError ? (
-                  <ThemeText accessibilityRole="alert" style={styles.notice}>
-                     El guardado local no está disponible. Puedes seguir jugando.
-                  </ThemeText>
-               ) : null}
-               {state ? (
-                  <GameScreen state={state} dispatch={dispatch} save={save} />
-               ) : (
-                  <View style={styles.loading}>
-                     <ActivityIndicator
-                        accessibilityLabel="Cargando Impostor"
-                        color={color.accent}
-                     />
-                  </View>
-               )}
-               {quitOpen ? (
-                  <QuitConfirmation
-                     bottom={phase === 'reveal'}
-                     onClose={() => setQuitOpen(false)}
-                     onConfirm={() => {
-                        setQuitOpen(false);
-                        dispatch({ type: 'quit' });
-                     }}
-                  />
-               ) : null}
-            </SafeAreaView>
+            <GameStartup />
          </ThemeFonts>
       </SafeAreaProvider>
    );
@@ -137,6 +137,5 @@ export default function App(): ReactElement {
 
 const styles = StyleSheet.create({
    surface: { flex: 1, backgroundColor: color.background },
-   loading: { flex: 1, justifyContent: 'center', alignItems: 'center' },
    notice: { padding: 8, textAlign: 'center', backgroundColor: color.surface },
 });

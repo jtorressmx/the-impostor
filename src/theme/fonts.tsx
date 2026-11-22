@@ -26,7 +26,7 @@ const sources = {
 };
 
 export type Face = keyof typeof sources;
-const FontReady = createContext(false);
+const FontStatus = createContext({ loaded: false, pending: true });
 const monoFallback = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
 type ThemeTextProps = TextProps & { face?: Face; 'aria-level'?: 1 | 2 };
@@ -38,8 +38,20 @@ type ThemeTextProps = TextProps & { face?: Face; 'aria-level'?: 1 | 2 };
  * @returns The font provider and its children.
  */
 export function ThemeFonts({ children }: { children: ReactNode }): ReactElement {
-   const [loaded] = useFonts(sources);
-   return <FontReady.Provider value={loaded}>{children}</FontReady.Provider>;
+   const [loaded, error] = useFonts(sources);
+   return (
+      <FontStatus.Provider value={{ loaded, pending: !loaded && !error }}>
+         {children}
+      </FontStatus.Provider>
+   );
+}
+
+/**
+ * Reports whether themed fonts are still loading.
+ * @returns Whether font loading remains unsettled.
+ */
+export function useThemeFontsPending(): boolean {
+   return useContext(FontStatus).pending;
 }
 
 /**
@@ -51,7 +63,7 @@ export function ThemeFonts({ children }: { children: ReactNode }): ReactElement 
  * @returns The styled native text.
  */
 export function ThemeText({ face, style, ...props }: ThemeTextProps): ReactElement {
-   const loaded = useContext(FontReady);
+   const { loaded } = useContext(FontStatus);
    const weight = StyleSheet.flatten(style)?.fontWeight;
    const numeric = weight === 'bold' ? 700 : Number(weight);
    const chosen =
@@ -84,5 +96,5 @@ export function ThemeText({ face, style, ...props }: ThemeTextProps): ReactEleme
  * @returns The named regular face, or the platform default during font loading.
  */
 export function useInputFont(): string | undefined {
-   return useContext(FontReady) ? 'sans400' : undefined;
+   return useContext(FontStatus).loaded ? 'sans400' : undefined;
 }
