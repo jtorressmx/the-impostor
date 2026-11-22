@@ -64,6 +64,15 @@ export function initialState(data: GameData): GameState {
 }
 
 /**
+ * Clears tournament counters while preserving the configured roster and settings.
+ * @param data The completed tournament's saved data.
+ * @returns A fresh session with empty standings and round progress.
+ */
+function resetSeries(data: GameData): GameState {
+   return initialState({ ...data, ranking: {}, completedRounds: 0 });
+}
+
+/**
  * Supplies the random input for a new round outside the state reducer.
  * @returns A start-round action with an unsigned seed.
  */
@@ -325,10 +334,11 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
          if (action.open && match?.phase.kind === 'result' && seriesComplete(data)) {
             return { ...state, match: null, rankingOpen: true };
          }
+         if (!action.open && !match && seriesComplete(data)) return resetSeries(data);
          return !match ? { ...state, rankingOpen: action.open } : state;
       case 'new-series':
          return seriesComplete(data) && (!match || match.phase.kind === 'result')
-            ? { ...state, data: { ...data, completedRounds: 0 }, match: null }
+            ? resetSeries(data)
             : state;
       case 'start': {
          if (seriesComplete(data) || state.rankingOpen || (match && match.phase.kind !== 'result'))
@@ -348,6 +358,9 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
          };
       }
       case 'quit':
+         if (seriesComplete(data) && (!match || match.phase.kind === 'result')) {
+            return resetSeries(data);
+         }
          return { ...state, match: null, rankingOpen: false };
       default:
          return play(state, action);
