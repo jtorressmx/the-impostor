@@ -151,7 +151,12 @@ export function Action({
    disabled = false,
    selected,
 }: ActionProps): ReactElement {
-   const foreground = variant === 'primary' || variant === 'light' ? color.background : color.text;
+   const primary = variant === 'primary';
+   const foreground = primary
+      ? color.onPrimaryAction
+      : variant === 'light'
+        ? color.background
+        : color.text;
    const icon = Icon ? <Icon size={19} color={foreground} /> : null;
    return (
       <Pressable
@@ -162,18 +167,20 @@ export function Action({
          onPress={onPress}
          style={({ pressed }) => [
             styles.action,
-            variant === 'primary' && styles.primary,
+            primary && styles.primary,
             variant === 'quiet' && styles.quiet,
             variant === 'light' && styles.light,
             variant === 'dark' && styles.dark,
             style,
             selected && styles.selected,
             disabled && styles.disabled,
-            pressed && styles.pressed,
+            pressed && (primary ? styles.primaryPressed : styles.pressed),
          ]}
       >
          {trailing ? null : icon}
-         <Text style={[styles.actionText, { color: foreground }]}>{label}</Text>
+         <Text style={[styles.actionText, primary && styles.primaryText, { color: foreground }]}>
+            {label}
+         </Text>
          {trailing ? icon : null}
       </Pressable>
    );
@@ -507,7 +514,15 @@ const styles = StyleSheet.create({
       borderColor: color.border,
       backgroundColor: color.card,
    },
-   primary: { borderColor: color.accent, backgroundColor: color.accent, minHeight: 56 },
+   primary: {
+      borderColor: color.primaryAction,
+      backgroundColor: color.primaryAction,
+      minHeight: 56,
+   },
+   primaryPressed: {
+      borderColor: color.primaryActionPressed,
+      backgroundColor: color.primaryActionPressed,
+   },
    light: { backgroundColor: color.text, borderColor: color.text, minHeight: 56 },
    dark: { borderColor: color.background, backgroundColor: color.background, minHeight: 56 },
    quiet: { borderColor: 'transparent', backgroundColor: 'transparent' },
@@ -521,6 +536,7 @@ const styles = StyleSheet.create({
       textAlign: 'center',
       flexShrink: 1,
    },
+   primaryText: { fontWeight: '800' },
    input: {
       minHeight: 48,
       paddingHorizontal: space.md,
