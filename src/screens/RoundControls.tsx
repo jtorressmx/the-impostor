@@ -221,16 +221,26 @@ export function GuessScreen({
 }
 
 /**
- * Delays the winner screen with a three-second countdown.
- * @param props The completed round's content.
- * @param props.children The winner screen shown when the countdown ends.
- * @returns The countdown or the winner screen over the shared background.
+ * Delays a result reveal with a three-second countdown.
+ * @param props The result content and optional suspense text.
+ * @param props.children The result shown when the countdown ends.
+ * @param props.label The optional result context.
+ * @param props.name The optional suspense heading.
+ * @returns The countdown or the result over the shared background.
  */
-export function ResultCountdown({ children }: { children: ReactNode }): ReactElement {
+export function ResultCountdown({
+   children,
+   label = 'Resultado de la ronda',
+   name = '¿Quién ganó?',
+}: {
+   children: ReactNode;
+   label?: string;
+   name?: string;
+}): ReactElement {
    const [until] = useState(() => Date.now() + COUNTDOWN_SECONDS * 1000);
    const seconds = useCountdown(until);
    return seconds > 0 ? (
-      <CountdownFace label="Resultado de la ronda" name="¿Quién ganó?" seconds={seconds} />
+      <CountdownFace label={label} name={name} seconds={seconds} />
    ) : (
       <>{children}</>
    );

@@ -13,7 +13,7 @@ import { ExpulsionIllustration } from '../ui/GameIllustration';
 import { ArrowRightIcon, ArrowLeftIcon, BulbIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
-import { GuessScreen, PlayerChoice, QuitButton } from './RoundControls';
+import { GuessScreen, PlayerChoice, QuitButton, ResultCountdown } from './RoundControls';
 
 const ring = 124;
 const circumference = 2 * Math.PI * ring;
@@ -72,14 +72,16 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    }
    if (revealed) {
       return (
-         <ExpulsionResult
-            player={revealed}
-            impostor={round.impostorIds.includes(revealed.id)}
-            canGuess={round.impostorGuess}
-            onResolve={(guessed) =>
-               dispatch({ type: 'resolve-expulsion', guessed, now: Date.now() })
-            }
-         />
+         <ResultCountdown key={revealed.id} label="Resultado de la expulsión" name="¿Era impostor?">
+            <ExpulsionResult
+               player={revealed}
+               impostor={round.impostorIds.includes(revealed.id)}
+               canGuess={round.impostorGuess}
+               onResolve={(guessed) =>
+                  dispatch({ type: 'resolve-expulsion', guessed, now: Date.now() })
+               }
+            />
+         </ResultCountdown>
       );
    }
    if (round.impostorGuess && guessOpen && !clock.timeUp && phase.pausedAt === null) {
