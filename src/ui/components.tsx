@@ -31,6 +31,7 @@ type PageProps = {
    children: ReactNode;
    footer?: ReactNode;
    onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
+   maxWidth?: number;
 };
 
 /**
@@ -39,9 +40,10 @@ type PageProps = {
  * @param props.children The scrollable content.
  * @param props.footer Actions displayed below the scrollable content, when provided.
  * @param props.onScroll Receives viewport updates while scrolling.
+ * @param props.maxWidth Optional maximum width for content and footer.
  * @returns The native page layout.
  */
-export function Page({ children, footer, onScroll }: PageProps): ReactElement {
+export function Page({ children, footer, onScroll, maxWidth = 440 }: PageProps): ReactElement {
    const reduced = useReducedMotion();
    const [entrance] = useState(() => new Animated.Value(1));
    useEffect(() => {
@@ -81,12 +83,12 @@ export function Page({ children, footer, onScroll }: PageProps): ReactElement {
             keyboardShouldPersistTaps="handled"
             onScroll={onScroll}
             scrollEventThrottle={onScroll ? 32 : undefined}
-            contentContainerStyle={styles.page}
+            contentContainerStyle={[styles.page, { maxWidth }]}
          >
             {children}
          </Animated.ScrollView>
          {footer ? (
-            <View style={styles.footer}>
+            <View style={[styles.footer, { maxWidth }]}>
                <View pointerEvents="none" style={styles.footerFade} aria-hidden>
                   <Svg width="100%" height="100%">
                      <Defs>
@@ -301,6 +303,7 @@ type FieldProps = {
    value: string;
    onChange: (value: string) => void;
    maxLength: number;
+   inputMode?: 'text' | 'numeric';
    placeholder?: string;
    onSubmit?: () => void;
    onBlur?: () => void;
@@ -314,6 +317,7 @@ type FieldProps = {
  * @param props.value The current field value.
  * @param props.onChange Receives the edited text.
  * @param props.maxLength The maximum accepted input length.
+ * @param props.inputMode The keyboard layout for the input.
  * @param props.placeholder A hint shown when the field is empty.
  * @param props.style Optional field layout styles.
  * @param props.onSubmit Invoked by the keyboard's submit action, when provided.
@@ -325,6 +329,7 @@ export function Field({
    value,
    onChange,
    maxLength,
+   inputMode = 'text',
    placeholder,
    onSubmit,
    onBlur,
@@ -337,6 +342,7 @@ export function Field({
          value={value}
          onChangeText={onChange}
          maxLength={maxLength}
+         inputMode={inputMode}
          placeholder={placeholder}
          placeholderTextColor={color.subtle}
          selectionColor={color.accent}
@@ -352,7 +358,6 @@ type SheetProps = {
    title: string;
    onClose: () => void;
    children: ReactNode;
-   bordered?: boolean;
    bottom?: boolean;
 };
 
@@ -362,17 +367,10 @@ type SheetProps = {
  * @param props.title The heading of the sheet.
  * @param props.onClose Invoked when the sheet is dismissed.
  * @param props.children The content inside the sheet.
- * @param props.bordered Whether the sheet has an outline.
  * @param props.bottom Whether the sheet slides up from the bottom on every screen size.
  * @returns The modal sheet.
  */
-export function Sheet({
-   title,
-   onClose,
-   children,
-   bordered = true,
-   bottom = false,
-}: SheetProps): ReactElement {
+export function Sheet({ title, onClose, children, bottom = false }: SheetProps): ReactElement {
    const wide = useWindowDimensions().width >= 640 && !bottom;
    const reduced = useReducedMotion();
    return (
@@ -388,11 +386,7 @@ export function Sheet({
             <Pressable accessible={false} onPress={onClose} style={StyleSheet.absoluteFill} />
             <SafeAreaView
                edges={['bottom']}
-               style={[
-                  styles.sheet,
-                  wide && styles.centerSheet,
-                  !bordered && styles.borderlessSheet,
-               ]}
+               style={[styles.sheet, wide && styles.centerSheet]}
                accessibilityViewIsModal
             >
                <View style={styles.sheetHeader}>
@@ -550,12 +544,9 @@ const styles = StyleSheet.create({
    },
    modal: { flex: 1, justifyContent: 'flex-end', backgroundColor: color.overlay },
    centerModal: { justifyContent: 'center' },
-   borderlessSheet: { borderWidth: 0 },
    centerSheet: { borderRadius: radius.panel },
    sheet: {
       maxHeight: '88%',
-      borderColor: color.border,
-      borderWidth: 1,
       width: '100%',
       maxWidth: 440,
       alignSelf: 'center',

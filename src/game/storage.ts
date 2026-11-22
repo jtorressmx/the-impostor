@@ -1,19 +1,11 @@
-import {
-   emptyStats,
-   MAX_NAME,
-   MAX_PLAYERS,
-   MAX_ROUNDS,
-   MIN_PLAYERS,
-   nameKey,
-   TIME_OPTIONS,
-} from './rules';
+import { emptyStats, MAX_NAME, MAX_PLAYERS, MAX_ROUNDS, MIN_PLAYERS, nameKey } from './rules';
 import type { GameData, Player, Ranking, Setup, Stats } from './types';
 
 export const gameDataVersion = 2;
 
 /**
  * Returns the initial settings for a new installation.
- * @returns Default players and debate options.
+ * @returns Default players and game options.
  */
 function defaultSetup(): Setup {
    return {
@@ -23,7 +15,7 @@ function defaultSetup(): Setup {
       })),
       impostors: 1,
       seconds: null,
-      roundLimit: 0,
+      roundLimit: 5,
       impostorHint: false,
    };
 }
@@ -108,11 +100,17 @@ function readSetup(value: Record<string, unknown>, players: Player[]): Setup {
       players: players.length >= MIN_PLAYERS ? players : fallback.players,
       impostors: Math.min(5, Math.max(1, count(value.impostors))),
       seconds:
-         typeof value.seconds === 'number' && TIME_OPTIONS.includes(value.seconds)
+         typeof value.seconds === 'number' &&
+         Number.isSafeInteger(value.seconds) &&
+         value.seconds >= 0 &&
+         value.seconds <= Number.MAX_SAFE_INTEGER / 1000
             ? value.seconds
             : fallback.seconds,
       impostorHint: value.impostorHint === true,
-      roundLimit: Math.min(MAX_ROUNDS, count(value.roundLimit)),
+      roundLimit: Math.min(
+         MAX_ROUNDS,
+         value.roundLimit === 0 ? 0 : count(value.roundLimit) || fallback.roundLimit
+      ),
    };
 }
 
