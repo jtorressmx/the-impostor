@@ -1,0 +1,285 @@
+import { CATEGORIES } from './categories';
+import type {
+   Debate,
+   GameData,
+   Match,
+   Outcome,
+   Player,
+   Round,
+   RoundEnd,
+   Standing,
+   Stats,
+} from './types';
+
+export const MIN_PLAYERS = 3;
+export const MAX_PLAYERS = 20;
+export const MAX_NAME = 16;
+export const TIME_OPTIONS = [0, 60, 120, 180, 300, 600];
+export const MAX_ROUNDS = 20;
+export const COUNTDOWN_SECONDS = 3;
+export const POINTS = { civilWin: 1, impostorEscape: 2, impostorGuess: 3 };
+
+/**
+ * Recommends one minute per pair of players, rounding up.
+ * @param players The size of the current roster.
+ * @returns The recommended debate duration in seconds.
+ */
+export function recommendedSeconds(players: number): number {
+   return Math.ceil(players / 2) * 60;
+}
+
+/**
+ * Checks whether the configured series has reached its end.
+ * @param data The saved round count and settings.
+ * @returns Whether another series must be started before playing.
+ */
+export function seriesComplete(data: GameData): boolean {
+   return data.setup.roundLimit > 0 && data.completedRounds >= data.setup.roundLimit;
+}
+
+/**
+ * Creates an identifier for a new player.
+ * @returns A local identifier.
+ */
+export function newId(): string {
+   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+}
+
+/**
+ * Produces the case-insensitive key used to compare participant names.
+ * @param name The display name.
+ * @returns The normalized name.
+ */
+export function nameKey(name: string): string {
+   return name.trim().toLocaleLowerCase('es');
+}
+
+/**
+ * Calculates the maximum impostors while keeping a civilian majority.
+ * @param players The number of eligible players.
+ * @returns The maximum impostor count from one to five.
+ */
+export function maxImpostors(players: number): number {
+   return Math.min(5, Math.max(1, Math.floor((players - 1) / 2)));
+}
+
+/**
+ * Formats a duration for the game clock.
+ * @param seconds The time in seconds.
+ * @returns Minutes and seconds in clock format.
+ */
+export function formatTime(seconds: number): string {
+   const time = Math.max(0, Math.ceil(seconds));
+   return `${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`;
+}
+
+/**
+ * Creates empty statistics for a new player.
+ * @returns All scoring counters initialized to zero.
+ */
+export function emptyStats(): Stats {
+   return { points: 0, played: 0, impostor: 0, wins: 0, guesses: 0 };
+}
+
+/**
+ * Validates the participant roster before starting a round.
+ * @param data The saved roster.
+ * @returns A message describing the first blocking problem or null when valid.
+ */
+export function rosterProblem(data: GameData): string | null {
+   const { players } = data.setup;
+   if (players.length < MIN_PLAYERS) return 'Agrega al menos 3 jugadores.';
+   if (players.some((player) => !nameKey(player.name))) return 'Hay jugadores sin nombre.';
+
+   const names = players.map((player) => nameKey(player.name)).filter(Boolean);
+   if (new Set(names).size !== names.length) return 'Hay nombres repetidos.';
+   return null;
+}
+
+/**
+ * Checks whether the roster and word catalog can start a round.
+ * @param data The saved game settings and roster.
+ * @returns The first blocking issue or null when the setup is valid.
+ */
+export function setupProblem(data: GameData): string | null {
+   const problem = rosterProblem(data);
+   if (problem) return problem;
+   if (!CATEGORIES.length) return 'El catálogo necesita al menos una palabra.';
+   return null;
+}
+
+/**
+ * Provides a distinct fallback name for a new player.
+ * @param players The existing roster.
+ * @returns The first available numbered player name.
+ */
+export function availableName(players: readonly Player[]): string {
+   const names = new Set(players.map((player) => nameKey(player.name)));
+   let number = players.length + 1;
+   while (names.has(nameKey(`Jugador ${number}`))) number += 1;
+   return `Jugador ${number}`;
+}
+
+/**
+ * Creates a deterministic random generator for one draw.
+ * @param seed An unsigned seed from the start-round action.
+ * @returns A function that draws a uniform index in the requested range.
+ */
+function roundRandom(seed: number): (size: number) => number {
+   let value = seed >>> 0;
+   /**
+    * Generates the next index in the draw.
+    * @param size The number of available entries.
+    * @returns An index from zero through size minus one.
+    */
+   return (size) => {
+      value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
+      return Math.floor((value / 2 ** 32) * size);
+   };
+}
+
+/**
+ * Draws a secret word, roles and turn order for a valid setup.
+ * @param data The current setup and players.
+ * @param usedWords Word keys used earlier in the session.
+ * @param number The number of the new round.
+ * @param seed Random input for the draw.
+ * @returns The new round and updated word history.
+ */
+export function dealRound(data: GameData, usedWords: string[], number: number, seed: number) {
+   const draw = roundRandom(seed);
+   const { setup } = data;
+   const players = setup.players.map(({ id, name }) => ({ id, name: name.trim() }));
+   const pool = CATEGORIES.flatMap(({ id, words }) =>
+      words.map((entry) => ({ ...entry, key: id + ':' + entry.word }))
+   );
+   const used = new Set(usedWords);
+   const fresh = pool.filter(({ key }) => !used.has(key));
+   const candidates = fresh.length ? fresh : pool;
+   if (!fresh.length) pool.forEach(({ key }) => used.delete(key));
+   const pick = candidates[draw(candidates.length)];
+   used.add(pick.key);
+
+   const shuffledIds = players.map(({ id }) => id);
+   for (let index = shuffledIds.length - 1; index > 0; index -= 1) {
+      const other = draw(index + 1);
+      [shuffledIds[index], shuffledIds[other]] = [shuffledIds[other], shuffledIds[index]];
+   }
+   const round: Round = {
+      number,
+      players,
+      word: pick.word,
+      hint: pick.hint,
+      impostorIds: shuffledIds.slice(
+         0,
+         Math.max(1, Math.min(setup.impostors, maxImpostors(players.length)))
+      ),
+      starterId: players[draw(players.length)].id,
+      seconds: setup.seconds ?? recommendedSeconds(players.length),
+      impostorHint: setup.impostorHint,
+   };
+   return { round, usedWords: [...used] };
+}
+
+/**
+ * Finds the players still in the round and the outcome of any expulsion.
+ * @param match The active match and its expulsions.
+ * @returns The eligible players, side counts and outcome when decided.
+ */
+export function matchStatus(match: Match) {
+   const players = match.round.players.filter((player) => !match.expelled.includes(player.id));
+   const impostorIds = match.round.impostorIds.filter((id) => !match.expelled.includes(id));
+   const civilians = players.length - impostorIds.length;
+   const outcome: Outcome | null =
+      impostorIds.length === 0
+         ? { winner: 'civiles', reason: 'atrapados' }
+         : impostorIds.length >= civilians
+           ? { winner: 'impostores', reason: 'superados' }
+           : null;
+   return { players, impostorIds, civilians, outcome };
+}
+
+/**
+ * Calculates when a limited debate ends.
+ * @param round The round's configured duration.
+ * @param debate The debate's start time.
+ * @returns The end time in milliseconds since the Unix epoch.
+ */
+export function deadline(round: Round, debate: Debate): number {
+   return debate.startedAt + round.seconds * 1000;
+}
+
+/**
+ * Computes the points awarded to each player.
+ * @param round The completed round.
+ * @param outcome The winner and reason.
+ * @param guesserId The impostor who guessed the word, if applicable.
+ * @returns The outcome and per-player point deltas.
+ */
+export function scoreRound(round: Round, outcome: Outcome, guesserId: string | null): RoundEnd {
+   const deltas = Object.fromEntries(
+      round.players.map(({ id }) => {
+         const isImpostor = round.impostorIds.includes(id);
+         const points =
+            outcome.winner === 'civiles'
+               ? isImpostor
+                  ? 0
+                  : POINTS.civilWin
+               : !isImpostor
+                 ? 0
+                 : id === guesserId
+                   ? POINTS.impostorGuess
+                   : POINTS.impostorEscape;
+         return [id, points];
+      })
+   );
+   return { ...outcome, guesserId, deltas };
+}
+
+/**
+ * Adds the completed round to a player's statistics.
+ * @param stats The existing statistics.
+ * @param id The player's round identifier.
+ * @param round The completed round.
+ * @param end The result and awarded points.
+ * @returns The updated statistical record.
+ */
+function addStats(stats: Stats, id: string, round: Round, end: RoundEnd): Stats {
+   const impostor = round.impostorIds.includes(id);
+   return {
+      points: stats.points + (end.deltas[id] ?? 0),
+      played: stats.played + 1,
+      impostor: stats.impostor + Number(impostor),
+      wins: stats.wins + Number(impostor === (end.winner === 'impostores')),
+      guesses: stats.guesses + Number(end.guesserId === id),
+   };
+}
+
+/**
+ * Adds a finished round to the saved player standings.
+ * @param data The currently saved standings.
+ * @param round The completed round.
+ * @param end The result and point deltas.
+ * @returns The next saved data with the updated standings.
+ */
+export function recordRound(data: GameData, round: Round, end: RoundEnd): GameData {
+   const ranking = new Map(Object.entries(data.ranking));
+   for (const player of round.players) {
+      ranking.set(player.id, {
+         name: player.name,
+         ...addStats(ranking.get(player.id) ?? emptyStats(), player.id, round, end),
+      });
+   }
+   return { ...data, ranking: Object.fromEntries(ranking) };
+}
+
+/**
+ * Orders saved standings by points, wins and name.
+ * @param data The saved player statistics.
+ * @returns The ordered standings.
+ */
+export function standings(data: GameData): Standing[] {
+   return Object.entries(data.ranking)
+      .map(([id, entry]) => ({ ...entry, id }))
+      .sort((a, b) => b.points - a.points || b.wins - a.wins || a.name.localeCompare(b.name, 'es'));
+}

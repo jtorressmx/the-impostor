@@ -1,0 +1,61 @@
+export type Player = { id: string; name: string };
+
+export type Setup = {
+   players: Player[];
+   impostors: number;
+   seconds: number | null;
+   roundLimit: number;
+   impostorHint: boolean;
+};
+
+export type Stats = {
+   points: number;
+   played: number;
+   impostor: number;
+   wins: number;
+   guesses: number;
+};
+
+export type Ranking = Record<string, Stats & { name: string }>;
+export type Standing = Player & Stats;
+export type GameData = { setup: Setup; ranking: Ranking; completedRounds: number };
+
+export type Round = {
+   number: number;
+   players: Player[];
+   word: string;
+   hint: string;
+   impostorIds: string[];
+   starterId: string;
+   seconds: number;
+   impostorHint: boolean;
+};
+
+export type Outcome = {
+   winner: 'civiles' | 'impostores';
+   reason: 'atrapados' | 'superados' | 'tiempo' | 'adivinada';
+};
+
+export type RoundEnd = Outcome & { guesserId: string | null; deltas: Record<string, number> };
+export type Debate = {
+   kind: 'debate';
+   startedAt: number;
+   pausedAt: number | null;
+   pending: string | null;
+};
+export type RoundPhase =
+   | { kind: 'reveal'; index: number; visible: boolean; seen: boolean }
+   | { kind: 'ready'; until: number; resume: Debate | null }
+   | Debate
+   | { kind: 'vote' }
+   | { kind: 'verdict'; votedId: string }
+   | { kind: 'result'; end: RoundEnd; previousLeaders: string[] };
+export type Match = { round: Round; expelled: string[]; phase: RoundPhase };
+
+export type GameState = {
+   data: GameData;
+   match: Match | null;
+   rankingOpen: boolean;
+   roundNumber: number;
+   usedWords: string[];
+};
