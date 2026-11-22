@@ -106,7 +106,7 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
    const { visible, index, seen } = phase;
    const player = round.players[index];
    const impostor = round.impostorIds.includes(player.id);
-   const roleColor = impostor ? color.accent : '#73B7FF';
+   const roleColor = impostor ? color.accent : color.text;
    const RoleIcon = impostor ? MaskIcon : UsersIcon;
    const [prompt, setPrompt] = useState(false);
    const [arrival] = useState(() => new Animated.Value(index > 0 && !reduced ? 0 : 1));
