@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img">
+<defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#FFE96C"/><stop offset="1" stop-color="#FFAE20"/></linearGradient><linearGradient id="orange" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#FFA02C"/><stop offset="1" stop-color="#EA7119"/></linearGradient>
+</defs>
+
+<!-- Rayos sólidos y discretos -->
+<path d="M64 9v11M24 25l8 8M104 25l-8 8M13 60h12M115 60h-12" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linecap="round"/>
+<!-- Bulbo -->
+<path d="M64 24c-23 0-39 17-39 38 0 15 8 24 18 33 4 4 6 7 7 12h28c1-5 3-8 7-12 10-9 18-18 18-33 0-21-16-38-39-38Z" fill="url(#gold)"/>
+<!-- brillo ligero -->
+<path d="M45 46c5-6 11-8 18-8" fill="none" stroke="#FFF1B7" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+<!-- Base -->
+<rect x="48" y="103" width="32" height="10" rx="5" fill="url(#orange)"/>
+<rect x="53" y="114" width="22" height="7" rx="3.5" fill="#DE7A16"/>
+
+</svg>

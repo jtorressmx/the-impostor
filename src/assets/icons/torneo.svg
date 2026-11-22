@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img">
+<defs>
+<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#FFDC61"/><stop offset="1" stop-color="#F6A01E"/></linearGradient><linearGradient id="goldDark" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop offset="0" stop-color="#F7B534"/><stop offset="1" stop-color="#DC7918"/></linearGradient>
+</defs>
+
+<!-- Asas compactas -->
+<path d="M37 35H19v12c0 17 11 26 27 27" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M91 35h18v12c0 17-11 26-27 27" fill="none" stroke="url(#gold)" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<!-- Copa -->
+<path d="M35 24h58v31c0 25-11 36-29 36S35 80 35 55V24Z" fill="url(#gold)"/>
+<rect x="58" y="84" width="12" height="21" rx="4" fill="url(#goldDark)"/>
+<rect x="40" y="103" width="48" height="13" rx="6.5" fill="url(#goldDark)"/>
+
+</svg>

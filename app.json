@@ -3,6 +3,8 @@
       "name": "Impostor",
       "slug": "theimpostor",
       "platforms": ["android", "ios", "web"],
+      "icon": "./src/assets/logo_app.png",
+      "web": { "favicon": "./src/assets/logo_app.png" },
       "plugins": [
          [
             "expo-audio",
