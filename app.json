@@ -2,6 +2,7 @@
    "expo": {
       "name": "Impostor",
       "slug": "theimpostor",
+      "version": "1.0.0",
       "platforms": ["android", "ios", "web"],
       "icon": "./src/assets/logo_app.png",
       "web": { "favicon": "./src/assets/logo_app.png" },
