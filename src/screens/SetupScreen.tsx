@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { author, version } from '../../package.json';
 import group from '../assets/todos_felices.png';
 import {
    availableName,
@@ -18,6 +19,7 @@ import {
 import { startRoundAction, type GameAction } from '../game/state';
 import type { GameData } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
+import { typeSize } from '../theme/tokens';
 import { Action, Field, IconAction, layout, Page, Sheet } from '../ui/components';
 import { GameCover, GameIllustration } from '../ui/GameIllustration';
 import type { IconComponent } from '../ui/icons/base';
@@ -41,6 +43,7 @@ import { PackageSelectionScreen } from './PackageScreens';
 type Props = { data: GameData; dispatch: (action: GameAction) => void };
 type SubpageProps = Props & { onBack: () => void };
 type Step = 'setup' | 'players' | 'time' | 'rounds' | 'packages';
+const appCredit = `Versión ${version} · Por ${author}`;
 const roundOptions = Array.from({ length: MAX_ROUNDS + 1 }, (_, limit) => ({
    value: limit,
    label: limit === 0 ? 'Sin límite' : limit === 1 ? '1 ronda' : `${limit} rondas`,
@@ -238,6 +241,7 @@ export function SetupScreen({
                   disabled={!!problem}
                   onPress={() => dispatch(startRoundAction())}
                />
+               <Text style={styles.appCredit}>{appCredit}</Text>
             </>
          }
       >
@@ -367,6 +371,7 @@ export function SetupScreen({
                      <Text style={layout.muted}>{body}</Text>
                   </View>
                ))}
+               <Text style={styles.appCredit}>{appCredit}</Text>
             </Sheet>
          ) : null}
       </Page>
@@ -660,6 +665,7 @@ function SetupOptionsPage<Value extends number | null>({
 }
 
 const styles = StyleSheet.create({
+   appCredit: { color: color.muted, fontSize: typeSize.caption, textAlign: 'center' },
    packageCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
    packageTitle: { fontSize: 18 },
    numericControl: { flexDirection: 'row', alignItems: 'center', gap: 12 },
