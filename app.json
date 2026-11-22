@@ -1,0 +1,20 @@
+{
+   "expo": {
+      "name": "Impostor",
+      "slug": "theimpostor",
+      "platforms": ["android", "ios", "web"],
+      "plugins": [
+         [
+            "expo-audio",
+            {
+               "microphonePermission": false,
+               "recordAudioAndroid": false,
+               "enableBackgroundPlayback": false
+            }
+         ]
+      ],
+      "android": {
+         "permissions": ["android.permission.VIBRATE"]
+      }
+   }
+}

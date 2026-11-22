@@ -1,0 +1,8 @@
+node_modules/
+/.expo/
+/android/
+/dist/
+/ios/
+.env
+npm-debug.log*
+.DS_Store
