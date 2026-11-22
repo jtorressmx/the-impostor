@@ -34,9 +34,8 @@ export type GameAction =
    | { type: 'expel'; id: string }
    | { type: 'resolve-expulsion'; guessed: boolean; now: number }
    | { type: 'vote'; now: number }
-   | { type: 'confirm-vote'; id: string }
-   | { type: 'guess'; id: string; now: number }
-   | { type: 'verdict' };
+   | { type: 'confirm-vote'; ids: string[] }
+   | { type: 'guess'; id: string; now: number };
 
 type MatchAction = Extract<
    GameAction,
@@ -52,8 +51,7 @@ type MatchAction = Extract<
          | 'resolve-expulsion'
          | 'vote'
          | 'confirm-vote'
-         | 'guess'
-         | 'verdict';
+         | 'guess';
    }
 >;
 
@@ -170,7 +168,7 @@ function play(state: GameState, action: MatchAction): GameState {
       case 'resume-debate':
          if (phase.kind !== 'debate' || phase.pausedAt === null || phase.pending) return state;
          return { ...state, match: { ...match, phase: resumeDebate(phase, action.now) } };
-      case 'expel':
+      case 'expel': {
          if (
             phase.kind !== 'debate' ||
             phase.pausedAt === null ||
@@ -178,14 +176,14 @@ function play(state: GameState, action: MatchAction): GameState {
             !matchStatus(match).players.some(({ id }) => id === action.id)
          )
             return state;
-         return {
-            ...state,
-            match: {
-               ...match,
-               expelled: [...expelled, action.id],
-               phase: { ...phase, pending: action.id },
-            },
+         const updated: Match = {
+            ...match,
+            expelled: [...expelled, action.id],
+            phase: { ...phase, pending: action.id },
          };
+         const { outcome } = matchStatus(updated);
+         return outcome ? finish(state, updated, outcome) : { ...state, match: updated };
+      }
       case 'resolve-expulsion': {
          if (phase.kind !== 'debate' || !phase.pending) return state;
          if (action.guessed && round.impostorIds.includes(phase.pending)) {
@@ -197,11 +195,7 @@ function play(state: GameState, action: MatchAction): GameState {
             ...state,
             match: {
                ...match,
-               phase: {
-                  kind: 'ready',
-                  until: action.now + COUNTDOWN_SECONDS * 1000,
-                  resume: phase,
-               },
+               phase: resumeDebate(phase, action.now),
             },
          };
       }
@@ -213,20 +207,23 @@ function play(state: GameState, action: MatchAction): GameState {
          )
             return state;
          return { ...state, match: { ...match, phase: { kind: 'vote' } } };
-      case 'confirm-vote':
+      case 'confirm-vote': {
+         const remaining = matchStatus(match);
          if (
             phase.kind !== 'vote' ||
-            !matchStatus(match).players.some(({ id }) => id === action.id)
+            action.ids.length !== remaining.impostorIds.length ||
+            new Set(action.ids).size !== action.ids.length ||
+            !action.ids.every((id) => remaining.players.some((player) => player.id === id))
          )
             return state;
-         return {
-            ...state,
-            match: {
-               ...match,
-               expelled: [...expelled, action.id],
-               phase: { kind: 'verdict', votedId: action.id },
-            },
+         const updated: Match = {
+            ...match,
+            expelled: [...expelled, ...action.ids],
          };
+         return matchStatus(updated).impostorIds.length
+            ? finish(state, updated, { winner: 'impostores', reason: 'tiempo' })
+            : finish(state, updated, { winner: 'civiles', reason: 'atrapados' });
+      }
       case 'guess': {
          const allowed =
             phase.kind === 'debate' &&
@@ -236,11 +233,6 @@ function play(state: GameState, action: MatchAction): GameState {
             ? finishGuess(state, match, action.id)
             : state;
       }
-      case 'verdict':
-         if (phase.kind !== 'verdict') return state;
-         return matchStatus(match).impostorIds.length
-            ? finish(state, match, { winner: 'impostores', reason: 'tiempo' })
-            : finish(state, match, { winner: 'civiles', reason: 'atrapados' });
    }
 }
 

@@ -55,11 +55,11 @@ const instructions = [
    ],
    [
       'Debate y expulsa',
-      'Mientras corre el tiempo podéis expulsar a quien os parezca sospechoso y se revela si era impostor. Si los impostores llegan a ser tantos como los civiles en juego, ganan ellos.',
+      'Mientras corre el tiempo podéis expulsar a quien os parezca sospechoso y se revela su rol. Los civiles ganan al expulsar a todos los impostores. Los impostores ganan si superan a los civiles o solo quedan un impostor y un civil. Un empate de dos o más por bando permite seguir jugando.',
    ],
    [
       'Votación final',
-      'Se abre al acabar el tiempo. Si después queda algún impostor sin descubrir, ganan los impostores. Durante el debate, un impostor también puede ganar si adivina la palabra.',
+      'Se abre al acabar el tiempo. Elegid juntos tantos sospechosos como impostores sigan ocultos. Si descubrís a todos, ganan los civiles; si queda alguno, ganan los impostores. Durante el debate, un impostor también puede ganar si adivina la palabra.',
    ],
 ];
 

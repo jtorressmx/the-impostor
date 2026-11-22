@@ -1,6 +1,5 @@
-import { useState, type ReactElement } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useState, type ReactElement } from 'react';
+import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 import Svg, { Circle, G, Line } from 'react-native-svg';
 
 import { formatTime, matchStatus } from '../game/rules';
@@ -9,11 +8,10 @@ import type { Debate, Match, Player } from '../game/types';
 import { useDebateClock } from '../game/useDebateClock';
 import { ThemeText as Text } from '../theme/fonts';
 import { Action, Eyebrow, IconAction, layout, Page } from '../ui/components';
-import { Starlight } from '../ui/GameBackdrop';
 import { ExpulsionIllustration } from '../ui/GameIllustration';
 import { ArrowRightIcon, ArrowLeftIcon, BulbIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
-import { ExpulsionCountdown, GuessSheet, PlayerChoice, QuitButton } from './RoundControls';
+import { GuessSheet, PlayerChoice, QuitButton } from './RoundControls';
 
 const ring = 124;
 const circumference = 2 * Math.PI * ring;
@@ -50,13 +48,42 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    const revealed = round.players.find(({ id }) => id === phase.pending);
    const voteOpen = !clock.limited || clock.timeUp;
    const choosingExpulsion = phase.pausedAt !== null && !phase.pending;
+   useEffect(() => {
+      if (Platform.OS !== 'android' || phase.pausedAt === null) return;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+         if (!phase.pending) dispatch({ type: 'resume-debate', now: Date.now() });
+         return true;
+      });
+      return () => subscription.remove();
+   }, [dispatch, phase.pausedAt, phase.pending]);
+   if (choosingExpulsion) {
+      return (
+         <ExpulsionPicker
+            players={remaining.players}
+            expelled={expelled}
+            onClose={() => dispatch({ type: 'resume-debate', now: Date.now() })}
+            onConfirm={(id) => dispatch({ type: 'expel', id })}
+         />
+      );
+   }
+   if (revealed) {
+      return (
+         <ExpulsionResult
+            player={revealed}
+            impostor={round.impostorIds.includes(revealed.id)}
+            onResolve={(guessed) =>
+               dispatch({ type: 'resolve-expulsion', guessed, now: Date.now() })
+            }
+         />
+      );
+   }
    return (
       <Page>
          <View style={[layout.spread, styles.header]}>
             <QuitButton dispatch={dispatch} />
          </View>
          <View style={styles.timing}>
-            {starter ? (
+            {starter && expelled.length === 0 ? (
                <View style={styles.starter}>
                   <Text style={styles.timerMuted}>Empieza</Text>
                   <Text face="sans800" style={styles.starterName}>
@@ -147,14 +174,6 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                />
             ) : null}
          </View>
-         {choosingExpulsion ? (
-            <ExpulsionPicker
-               players={round.players}
-               expelled={expelled}
-               onClose={() => dispatch({ type: 'resume-debate', now: Date.now() })}
-               onConfirm={(id) => dispatch({ type: 'expel', id })}
-            />
-         ) : null}
          {guessOpen && !clock.timeUp && phase.pausedAt === null ? (
             <GuessSheet
                players={remaining.players}
@@ -166,24 +185,12 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                }}
             />
          ) : null}
-         {revealed ? (
-            <ExpulsionCountdown key={revealed.id} name={revealed.name}>
-               <ExpulsionResult
-                  player={revealed}
-                  impostor={round.impostorIds.includes(revealed.id)}
-                  decided={remaining.outcome !== null}
-                  onResolve={(guessed) =>
-                     dispatch({ type: 'resolve-expulsion', guessed, now: Date.now() })
-                  }
-               />
-            </ExpulsionCountdown>
-         ) : null}
       </Page>
    );
 }
 
 /**
- * Opens a full-screen roster to choose the player to expel.
+ * Displays the roster over the shared game background.
  * @param props The roster and available actions.
  * @param props.players All players who started the round.
  * @param props.expelled The players who are already out.
@@ -204,113 +211,98 @@ function ExpulsionPicker({
 }): ReactElement {
    const [selected, setSelected] = useState<string | null>(null);
    return (
-      <Modal animationType="slide" onRequestClose={onClose}>
-         <SafeAreaView style={styles.picker} accessibilityViewIsModal>
-            <Starlight />
-            <Page
-               footer={
-                  <Action
-                     label="Confirmar expulsión"
-                     variant="primary"
-                     disabled={!selected}
-                     onPress={() => {
-                        if (selected && !expelled.includes(selected)) onConfirm(selected);
-                     }}
-                  />
-               }
-            >
-               <View style={styles.pickerHeader}>
-                  <IconAction icon={ArrowLeftIcon} label="Volver al debate" onPress={onClose} />
-                  <Text accessibilityRole="header" face="sans800" style={styles.pickerTitle}>
-                     Expulsar a alguien
-                  </Text>
-               </View>
-               <PlayerChoice
-                  players={players}
-                  selected={selected}
-                  onSelect={setSelected}
-                  expelled={expelled}
-                  tall
-               />
-            </Page>
-         </SafeAreaView>
-      </Modal>
+      <Page
+         footer={
+            <Action
+               label="Confirmar expulsión"
+               variant="primary"
+               disabled={!selected}
+               onPress={() => {
+                  if (selected && !expelled.includes(selected)) onConfirm(selected);
+               }}
+            />
+         }
+      >
+         <View style={styles.pickerHeader}>
+            <IconAction icon={ArrowLeftIcon} label="Volver al debate" onPress={onClose} />
+            <Text accessibilityRole="header" face="sans800" style={styles.pickerTitle}>
+               Expulsar a alguien
+            </Text>
+         </View>
+         <PlayerChoice
+            players={players}
+            selected={selected}
+            onSelect={setSelected}
+            expelled={expelled}
+            tall
+         />
+      </Page>
    );
 }
 
 /**
- * Reveals the expelled player's role over the running debate.
+ * Reveals the expelled player's role over the shared game background.
  * @param props The public role and available decisions.
  * @param props.player The expelled participant.
  * @param props.impostor Whether the participant was an impostor.
- * @param props.decided Whether the expulsion immediately decides the winner.
  * @param props.onResolve Receives whether the last guess was correct.
- * @returns The modal reveal and its result choices.
+ * @returns The role reveal and its result choices.
  */
 function ExpulsionResult({
    player,
    impostor,
-   decided,
    onResolve,
 }: {
    player: Player;
    impostor: boolean;
-   decided: boolean;
    onResolve: (guessed: boolean) => void;
 }): ReactElement {
    return (
-      <Modal transparent animationType="fade" onRequestClose={() => {}}>
-         <SafeAreaView style={styles.overlay} accessibilityViewIsModal>
-            <Starlight />
-            <ScrollView style={styles.expulsionScroll} contentContainerStyle={styles.expulsion}>
-               <View style={styles.expulsionBody}>
-                  <ExpulsionIllustration impostor={impostor} />
-                  <Text accessibilityRole="header" face="sans800" style={styles.expulsionName}>
-                     {player.name}
-                  </Text>
-                  <Text
-                     face="sans700"
-                     style={[styles.expulsionRole, impostor ? styles.danger : styles.success]}
-                  >
-                     era {impostor ? 'impostor' : 'inocente'}
-                  </Text>
-                  {impostor ? (
-                     <View style={styles.lastChance}>
-                        <Eyebrow>Última oportunidad</Eyebrow>
-                        <Text face="sans600">
-                           {player.name} puede intentar adivinar la palabra.
-                        </Text>
-                     </View>
-                  ) : null}
+      <Page>
+         <View style={styles.expulsionBody}>
+            <ExpulsionIllustration impostor={impostor} />
+            <Text accessibilityRole="header" face="sans800" style={styles.expulsionName}>
+               {player.name}
+            </Text>
+            <Text
+               face="sans700"
+               style={[styles.expulsionRole, impostor ? styles.danger : styles.success]}
+            >
+               era {impostor ? 'impostor' : 'inocente'}
+            </Text>
+            {impostor ? (
+               <View style={styles.lastChance}>
+                  <Eyebrow>Última oportunidad</Eyebrow>
+                  <Text face="sans600">{player.name} puede intentar adivinar la palabra.</Text>
                </View>
-               {impostor ? (
-                  <View style={layout.row}>
-                     <Action
-                        label="Adivinó"
-                        icon={BulbIcon}
-                        variant="dark"
-                        style={layout.fill}
-                        onPress={() => onResolve(true)}
-                     />
-                     <Action
-                        label="Ha fallado"
-                        variant="light"
-                        style={layout.fill}
-                        onPress={() => onResolve(false)}
-                     />
-                  </View>
-               ) : (
-                  <Action
-                     label={decided ? 'Ver resultado' : 'Seguir debatiendo'}
-                     icon={ArrowRightIcon}
-                     trailing
-                     variant="primary"
-                     onPress={() => onResolve(false)}
-                  />
-               )}
-            </ScrollView>
-         </SafeAreaView>
-      </Modal>
+            ) : null}
+         </View>
+         {impostor ? (
+            <View style={layout.row}>
+               <Action
+                  label="Adivinó"
+                  icon={BulbIcon}
+                  variant="dark"
+                  style={layout.fill}
+                  onPress={() => onResolve(true)}
+               />
+               <Action
+                  label="Ha fallado"
+                  variant="light"
+                  style={layout.fill}
+                  onPress={() => onResolve(false)}
+               />
+            </View>
+         ) : (
+            <Action
+               label="Seguir debatiendo"
+               icon={ArrowRightIcon}
+               trailing
+               variant="primary"
+               onPress={() => onResolve(false)}
+            />
+         )}
+      </Page>
    );
 }
 
@@ -332,7 +324,6 @@ const styles = StyleSheet.create({
    danger: { color: color.accent },
    success: { color: color.success },
    actions: { marginTop: 'auto', paddingTop: space.lg, gap: space.sm },
-   picker: { flex: 1, backgroundColor: color.background },
    pickerHeader: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -340,17 +331,6 @@ const styles = StyleSheet.create({
       marginVertical: space.md,
    },
    pickerTitle: { flex: 1, fontSize: 28, letterSpacing: -0.7 },
-   overlay: { flex: 1, backgroundColor: color.raised },
-   expulsionScroll: { flex: 1 },
-   expulsion: {
-      flexGrow: 1,
-      width: '100%',
-      maxWidth: 440,
-      alignSelf: 'center',
-      paddingHorizontal: space.lg,
-      paddingTop: 48,
-      paddingBottom: space.lg,
-   },
    expulsionBody: { flexGrow: 1, justifyContent: 'center', paddingVertical: 32, gap: space.md },
    lastChance: {
       marginTop: 10,

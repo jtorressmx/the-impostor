@@ -131,7 +131,7 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
                   />
                   <ScoreRule
                      icon={MaskIcon}
-                     label="Algún impostor sobrevive o igualan a los civiles"
+                     label="Los impostores sobreviven a la votación final, superan a los civiles o quedan uno contra uno"
                      points={`+${POINTS.impostorEscape} c/u`}
                      accent
                   />

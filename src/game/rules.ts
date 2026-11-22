@@ -193,7 +193,7 @@ export function matchStatus(match: Match) {
    const outcome: Outcome | null =
       impostorIds.length === 0
          ? { winner: 'civiles', reason: 'atrapados' }
-         : impostorIds.length >= civilians
+         : impostorIds.length > civilians || (impostorIds.length === 1 && civilians === 1)
            ? { winner: 'impostores', reason: 'superados' }
            : null;
    return { players, impostorIds, civilians, outcome };

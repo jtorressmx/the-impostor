@@ -1,12 +1,10 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useState, type ReactElement } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { COUNTDOWN_SECONDS } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { Player } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
 import { Action, ConfirmationSheet, Eyebrow, layout, Sheet } from '../ui/components';
-import { GameBackdrop } from '../ui/GameBackdrop';
 import { CloseIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
 
@@ -72,12 +70,12 @@ export function QuitButton({
  * Displays the available players in a two-column selector.
  * @param props The candidates and selection state.
  * @param props.players The players available for selection.
- * @param props.selected The selected player ID, if any.
+ * @param props.selected A selected player ID, or an array for multiple selection.
  * @param props.onSelect Receives the selected candidate's ID.
  * @param props.tall Whether to use taller voting cards.
  * @param props.square Whether to use square voting cards.
  * @param props.expelled The previously expelled players, shown as unavailable.
- * @returns The native radio group.
+ * @returns The native player selection group.
  */
 export function PlayerChoice({
    players,
@@ -88,7 +86,7 @@ export function PlayerChoice({
    expelled,
 }: {
    players: Player[];
-   selected: string | null;
+   selected: string | readonly string[] | null;
    onSelect: (id: string) => void;
    tall?: boolean;
    square?: boolean;
@@ -96,15 +94,21 @@ export function PlayerChoice({
 }): ReactElement {
    const cards = tall || square;
    return (
-      <View style={[styles.grid, cards && styles.cardGrid]} accessibilityRole="radiogroup">
+      <View
+         style={[styles.grid, cards && styles.cardGrid]}
+         accessibilityRole={
+            typeof selected === 'object' && selected !== null ? 'group' : 'radiogroup'
+         }
+      >
          {players.map(({ id, name }) => {
-            const checked = id === selected;
+            const multiple = typeof selected === 'object' && selected !== null;
+            const checked = multiple ? selected.includes(id) : id === selected;
             const disabled = expelled?.includes(id) ?? false;
             const initial = Array.from(name.trim())[0]?.toLocaleUpperCase('es');
             return (
                <Pressable
                   key={id}
-                  accessibilityRole="radio"
+                  accessibilityRole={multiple ? 'checkbox' : 'radio'}
                   accessibilityLabel={disabled ? name + ', expulsado' : name}
                   accessibilityState={{ checked, disabled }}
                   disabled={disabled}
@@ -205,33 +209,6 @@ export function GuessSheet({
 }
 
 /**
- * Delays the role reveal until the suspense countdown finishes.
- * @param props The expelled player and content to show afterward.
- * @param props.name The expelled player’s name.
- * @param props.children The result shown after three seconds.
- * @returns The countdown modal or the revealed result.
- */
-export function ExpulsionCountdown({
-   name,
-   children,
-}: {
-   name: string;
-   children: ReactNode;
-}): ReactElement {
-   const [until] = useState(() => Date.now() + COUNTDOWN_SECONDS * 1000);
-   const seconds = useCountdown(until);
-   if (seconds === 0) return <>{children}</>;
-   return (
-      <Modal animationType="fade" onRequestClose={() => {}}>
-         <View style={styles.countdownModal}>
-            <GameBackdrop />
-            <CountdownFace label="Revelando el rol de" name={name} seconds={seconds} />
-         </View>
-      </Modal>
-   );
-}
-
-/**
  * Tracks whole seconds until a countdown deadline.
  * @param until The end time in milliseconds.
  * @returns Seconds remaining, rounded up.
@@ -294,7 +271,7 @@ function CountdownFace({
    const { height, width } = useWindowDimensions();
    const countSize = Math.min(240, width * 0.6, Math.max(96, height * 0.3));
    return (
-      <View style={styles.countdown} accessibilityViewIsModal>
+      <View style={styles.countdown}>
          <Text style={styles.timerMuted}>{label}</Text>
          <Text accessibilityRole="header" face="sans800" style={styles.countName}>
             {name}
@@ -312,7 +289,6 @@ function CountdownFace({
 }
 
 const styles = StyleSheet.create({
-   countdownModal: { flex: 1, backgroundColor: color.background },
    countdown: {
       flex: 1,
       alignItems: 'center',

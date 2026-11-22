@@ -3,7 +3,7 @@ import { Animated, Easing, StyleSheet, useWindowDimensions, View } from 'react-n
 
 import civilWin from '../assets/civiles_ganan.png';
 import impostorWin from '../assets/impostores_ganan.png';
-import { seriesComplete, standings } from '../game/rules';
+import { matchStatus, seriesComplete, standings } from '../game/rules';
 import { startRoundAction, type GameAction } from '../game/state';
 import type { GameData, Match, Player, RoundEnd, Standing } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
@@ -49,7 +49,9 @@ function reasonText(match: Match, end: RoundEnd): string {
             ? `Habéis desenmascarado a ${impostors[0].name}.`
             : `Habéis expulsado a todos los impostores: ${names(impostors)}.`;
       case 'superados':
-         return 'Los impostores igualaron en número a los civiles.';
+         return hidden.length === 1 && matchStatus(match).civilians === 1
+            ? 'Solo quedaron un impostor y un civil.'
+            : 'Los impostores superaron en número a los civiles.';
       case 'tiempo':
          return `${names(hidden)} ${hidden.length > 1 ? 'quedaron' : 'quedó'} sin descubrir.`;
       case 'adivinada':

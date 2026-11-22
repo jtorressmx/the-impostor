@@ -16,7 +16,7 @@ import { ResultScreen } from './src/screens/ResultScreen';
 import { RevealScreen } from './src/screens/RevealScreen';
 import { DebateCountdown, QuitConfirmation } from './src/screens/RoundControls';
 import { SetupScreen } from './src/screens/SetupScreen';
-import { VerdictScreen, VoteScreen } from './src/screens/VotingScreens';
+import { VoteScreen } from './src/screens/VotingScreens';
 import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
 import { GameBackdrop } from './src/ui/GameBackdrop';
 import { color } from './src/ui/theme';
@@ -55,8 +55,6 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
          return <DebateScreen match={match} phase={phase} dispatch={dispatch} />;
       case 'vote':
          return <VoteScreen match={match} dispatch={dispatch} />;
-      case 'verdict':
-         return <VerdictScreen match={match} votedId={phase.votedId} dispatch={dispatch} />;
       case 'result':
          return (
             <ResultScreen
