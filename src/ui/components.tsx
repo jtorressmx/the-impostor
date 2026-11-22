@@ -128,6 +128,7 @@ type ActionProps = {
    style?: StyleProp<ViewStyle>;
    disabled?: boolean;
    selected?: boolean;
+   disabledStyle?: StyleProp<ViewStyle>;
 };
 
 /**
@@ -141,6 +142,7 @@ type ActionProps = {
  * @param props.style Additional layout styles.
  * @param props.disabled Whether the action is unavailable.
  * @param props.selected Whether a selectable option is active.
+ * @param props.disabledStyle Optional overrides for the disabled appearance.
  * @returns The native pressable control.
  */
 export function Action({
@@ -152,6 +154,7 @@ export function Action({
    style,
    disabled = false,
    selected,
+   disabledStyle,
 }: ActionProps): ReactElement {
    const primary = variant === 'primary';
    const foreground = primary
@@ -176,6 +179,7 @@ export function Action({
             style,
             selected && styles.selected,
             disabled && styles.disabled,
+            disabled && disabledStyle,
             pressed && (primary ? styles.primaryPressed : styles.pressed),
          ]}
       >

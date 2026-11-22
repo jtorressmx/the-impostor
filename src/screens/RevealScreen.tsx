@@ -63,7 +63,7 @@ export function RevealScreen({ round, phase, dispatch }: Props): ReactElement {
                <View pointerEvents="box-none" style={styles.bottomActions}>
                   {!phase.seen ? (
                      <Text face="sans600" style={styles.nextHint}>
-                        Levanta la cortina para revelar
+                        Desliza hacia arriba para ver tu palabra
                      </Text>
                   ) : next ? (
                      <Text face="sans600" style={styles.nextHint}>
@@ -76,6 +76,8 @@ export function RevealScreen({ round, phase, dispatch }: Props): ReactElement {
                      icon={ArrowRightIcon}
                      trailing
                      variant={next ? 'light' : 'primary'}
+                     style={styles.nextAction}
+                     disabledStyle={styles.nextActionDisabled}
                      onPress={() => dispatch({ type: 'next-role', now: Date.now() })}
                   />
                </View>
@@ -104,6 +106,7 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
    const { visible, index, seen } = phase;
    const player = round.players[index];
    const impostor = round.impostorIds.includes(player.id);
+   const roleColor = impostor ? color.accent : '#73B7FF';
    const RoleIcon = impostor ? MaskIcon : UsersIcon;
    const [prompt, setPrompt] = useState(false);
    const [arrival] = useState(() => new Animated.Value(index > 0 && !reduced ? 0 : 1));
@@ -193,7 +196,7 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
          tabIndex={0}
          accessibilityLabel={visible ? `${secretLabel}. ${actionLabel}` : actionLabel}
          accessibilityHint={
-            visible ? 'Activa para ocultarla' : 'Levanta la cortina y mantenla para ver tu palabra'
+            visible ? 'Activa para ocultarla' : 'Desliza hacia arriba y mantén para ver tu palabra'
          }
          accessibilityActions={[{ name: 'activate', label: actionLabel }]}
          onAccessibilityAction={({ nativeEvent }) => {
@@ -217,9 +220,11 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
             }}
          >
             <View style={styles.revealedIcon}>
-               <RoleIcon size={48} />
+               <RoleIcon size={48} color={roleColor} />
             </View>
-            {impostor ? null : <Text style={styles.secretIntro}>La palabra secreta es</Text>}
+            {impostor ? null : (
+               <Text style={[styles.secretIntro, { color: roleColor }]}>La palabra secreta es</Text>
+            )}
             <Text
                face="sans800"
                adjustsFontSizeToFit
@@ -230,13 +235,16 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
                style={[
                   styles.word,
                   !seen && styles.unseenWord,
-                  { fontSize: impostor ? 44 : wordSize },
+                  { fontSize: impostor ? 44 : wordSize, color: roleColor },
                ]}
             >
                {impostor ? 'Impostor' : round.word}
             </Text>
             {showsHint ? (
-               <Text face="sans700" style={[styles.hint, !seen && styles.unseenWord]}>
+               <Text
+                  face="sans700"
+                  style={[styles.hint, { color: roleColor }, !seen && styles.unseenWord]}
+               >
                   Pista: {round.hint}
                </Text>
             ) : null}
@@ -320,6 +328,8 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
 }
 
 const styles = StyleSheet.create({
+   nextAction: { borderWidth: 0 },
+   nextActionDisabled: { opacity: 0.68 },
    screen: { flex: 1, backgroundColor: color.background },
    layer: { position: 'absolute' },
    topActions: {
