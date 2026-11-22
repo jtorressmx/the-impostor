@@ -41,7 +41,7 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
    const clearingAll = confirmation === 'reset-data';
    const player = rows.find(({ id }) => id === playerId);
    return (
-      <Page>
+      <Page maxWidth={560}>
          <View style={[layout.spread, styles.header]}>
             <Action
                label="Volver"
@@ -69,10 +69,7 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
                   <View style={[styles.row, styles.columnHeader]}>
                      <Eyebrow style={styles.place}>#</Eyebrow>
                      <Eyebrow style={layout.fill}>Jugador</Eyebrow>
-                     <Eyebrow style={styles.stat}>PJ</Eyebrow>
-                     <Eyebrow style={styles.stat}>IMP</Eyebrow>
-                     <Eyebrow style={styles.stat}>V</Eyebrow>
-                     <Eyebrow style={styles.points}>PTS</Eyebrow>
+                     <Eyebrow>Puntos</Eyebrow>
                   </View>
                   {rows.map((standing, index) => (
                      <Pressable
@@ -80,25 +77,30 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
                         accessibilityRole="button"
                         accessibilityLabel={`${standing.name}, ${standing.points} puntos`}
                         onPress={() => setPlayerId(standing.id)}
-                        style={[styles.row, index % 2 === 1 && styles.alternate]}
+                        style={({ pressed }) => [
+                           styles.row,
+                           styles.rowDivider,
+                           pressed && styles.alternate,
+                        ]}
                      >
                         <View style={styles.place}>
                            <Text face="mono600" style={{ color: places[index] ?? color.muted }}>
                               {index + 1}
                            </Text>
                         </View>
-                        <Text face="sans600" numberOfLines={1} style={layout.fill}>
-                           {standing.name || 'Sin nombre'}
-                        </Text>
-                        <Text face="mono400" style={styles.stat}>
-                           {standing.played}
-                        </Text>
-                        <Text face="mono400" style={styles.stat}>
-                           {standing.impostor}
-                        </Text>
-                        <Text face="mono400" style={styles.stat}>
-                           {standing.wins}
-                        </Text>
+                        <View style={[layout.fill, styles.playerName]}>
+                           <Text
+                              face="sans700"
+                              numberOfLines={1}
+                              style={[styles.rowName, { color: places[index] ?? color.text }]}
+                           >
+                              {standing.name || 'Sin nombre'}
+                           </Text>
+                           <Text style={styles.rowDetail}>
+                              {standing.played} {standing.played === 1 ? 'partida' : 'partidas'} ·{' '}
+                              {standing.wins} {standing.wins === 1 ? 'victoria' : 'victorias'}
+                           </Text>
+                        </View>
                         <Text face="mono700" style={styles.points}>
                            {standing.points}
                         </Text>
@@ -107,15 +109,15 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
                </View>
             </>
          )}
-         <Panel>
+         <View style={styles.secondarySection}>
             <Pressable
                accessibilityRole="button"
                accessibilityState={{ expanded: rulesOpen }}
                aria-expanded={rulesOpen}
                onPress={() => setRulesOpen((open) => !open)}
-               style={layout.spread}
+               style={styles.rulesHeading}
             >
-               <Text face="sans700" style={styles.emptyTitle}>
+               <Text face="sans600" style={styles.secondaryTitle}>
                   Cómo se puntúa
                </Text>
                <ChevronDownIcon size={18} color={color.muted} />
@@ -141,28 +143,25 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
                   />
                </>
             ) : null}
-         </Panel>
-         <Panel>
-            <Text
-               accessibilityRole="header"
-               aria-level={2}
-               face="sans700"
-               style={styles.emptyTitle}
-            >
+         </View>
+         <View style={styles.dataSection}>
+            <Text accessibilityRole="header" aria-level={2} face="sans700" style={styles.dataTitle}>
                Datos guardados
             </Text>
             <Action
                label="Reiniciar clasificación"
+               variant="quiet"
                icon={ReplayIcon}
                disabled={!rows.length}
                onPress={() => setConfirmation('reset-ranking')}
             />
             <Action
                label="Borrar todos los datos"
+               variant="quiet"
                icon={TrashIcon}
                onPress={() => setConfirmation('reset-data')}
             />
-         </Panel>
+         </View>
          {confirmation ? (
             <ConfirmationSheet
                title={clearingAll ? '¿Borrar todos los datos?' : '¿Reiniciar la clasificación?'}
@@ -192,7 +191,7 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
 }
 
 /**
- * Displays the prototype's silver, gold and bronze podium.
+ * Displays the leaders above stepped podium platforms.
  * @param props The leaders to place on the podium.
  * @param props.players Eligible players in ranking order.
  * @returns The three podium positions.
@@ -202,36 +201,57 @@ function Podium({ players }: { players: Standing[] }): ReactElement {
       <View style={styles.podium}>
          {[1, 0, 2].map((index) => {
             const player = players[index];
+            if (!player) return null;
             return (
                <View key={index} style={styles.podiumSlot}>
-                  {player ? (
-                     <>
-                        {index === 0 ? <CrownIcon size={22} color={color.gold} /> : null}
-                        <Text face="sans700" numberOfLines={1} style={styles.center}>
-                           {player.name}
+                  <View
+                     style={[
+                        styles.podiumMedal,
+                        index === 0 && styles.winnerMedal,
+                        { borderColor: places[index], backgroundColor: places[index] + '14' },
+                     ]}
+                  >
+                     {index === 0 ? (
+                        <CrownIcon size={28} color={color.gold} />
+                     ) : (
+                        <Text face="mono700" style={[styles.medalNumber, { color: places[index] }]}>
+                           {index + 1}
                         </Text>
-                        <Text face="mono400" style={layout.muted}>
-                           {player.points} pts
-                        </Text>
-                     </>
-                  ) : null}
+                     )}
+                  </View>
+                  <Text
+                     face="sans700"
+                     numberOfLines={2}
+                     style={[styles.podiumName, { color: places[index] }]}
+                  >
+                     {player.name}
+                  </Text>
                   <View
                      style={[
                         styles.podiumStep,
                         {
-                           height: [90, 63, 48][index],
-                           backgroundColor: player ? places[index] : color.raised,
+                           minHeight: [156, 124, 104][index],
+                           borderColor: places[index] + '66',
+                           borderTopColor: places[index],
+                           backgroundColor: places[index] + '14',
                         },
                      ]}
                   >
                      <Text
-                        face="mono700"
+                        face="sans800"
                         style={[
-                           styles.stepNumber,
-                           { color: player ? color.background : color.muted },
+                           styles.podiumPoints,
+                           index === 0 && styles.leaderPoints,
+                           { color: places[index] },
                         ]}
                      >
-                        {index + 1}
+                        {player.points}
+                     </Text>
+                     <Text style={styles.rowDetail}>
+                        {player.points === 1 ? 'punto' : 'puntos'}
+                     </Text>
+                     <Text face="sans600" style={[styles.stepNumber, { color: places[index] }]}>
+                        {index + 1}º
                      </Text>
                   </View>
                </View>
@@ -328,15 +348,11 @@ function ScoreRule({
 const styles = StyleSheet.create({
    playerPoints: { fontSize: 26, letterSpacing: -0.6 },
    header: { height: 64 },
-   title: { fontSize: 44, lineHeight: 44, letterSpacing: -1.5 },
+   title: { fontSize: 38, lineHeight: 44, letterSpacing: -1.3 },
    empty: {
       paddingVertical: 48,
       paddingHorizontal: 24,
       alignItems: 'center',
-      borderRadius: 24,
-      borderWidth: 1,
-      borderColor: color.border,
-      borderStyle: 'dashed',
       gap: 8,
    },
    trophy: {
@@ -349,35 +365,64 @@ const styles = StyleSheet.create({
       marginBottom: 12,
    },
    emptyTitle: { fontSize: 20 },
-   center: { textAlign: 'center' },
-   podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginTop: 18 },
+   podiumName: { textAlign: 'center', fontSize: 18, lineHeight: 23, minHeight: 46, width: '100%' },
+   podiumMedal: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      borderWidth: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 6,
+   },
+   winnerMedal: { width: 60, height: 60, borderRadius: 30 },
+   medalNumber: { fontSize: 20 },
+   podiumPoints: { fontSize: 36, lineHeight: 44, letterSpacing: -1 },
+   leaderPoints: { fontSize: 48, lineHeight: 56 },
+   podium: {
+      flexDirection: 'row',
+      alignItems: 'flex-end',
+      gap: 8,
+      marginTop: 24,
+      marginBottom: 20,
+   },
    podiumSlot: { flex: 1, minWidth: 0, alignItems: 'center', gap: 5 },
    podiumStep: {
-      alignSelf: 'stretch',
       alignItems: 'center',
-      paddingTop: 8,
+      paddingTop: 12,
+      paddingBottom: 10,
+      paddingHorizontal: 4,
+      alignSelf: 'stretch',
       borderTopLeftRadius: 16,
       borderTopRightRadius: 16,
-   },
-   stepNumber: { fontSize: 24 },
-   standings: {
-      borderRadius: 24,
-      overflow: 'hidden',
       borderWidth: 1,
-      borderColor: color.border,
-      backgroundColor: color.surface,
+      borderTopWidth: 3,
    },
+   stepNumber: { fontSize: 14, marginTop: 'auto', paddingTop: 8 },
+   standings: { marginBottom: 12 },
    row: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: 14,
-      paddingVertical: 12,
-      gap: 6,
+      paddingVertical: 16,
+      gap: 12,
    },
    columnHeader: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border },
-   place: { width: 20 },
-   stat: { width: 28, textAlign: 'right', fontSize: 12, color: color.muted },
-   points: { width: 36, textAlign: 'right' },
+   place: { width: 28 },
+   playerName: { gap: 4, minWidth: 0 },
+   rowName: { fontSize: 19 },
+   rowDetail: { fontSize: 13, color: color.muted },
+   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border },
+   points: { minWidth: 44, textAlign: 'right', fontSize: 26 },
+   secondarySection: { borderTopWidth: 1, borderTopColor: color.border, gap: 16 },
+   rulesHeading: {
+      minHeight: 56,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+   },
+   secondaryTitle: { fontSize: 17 },
+   dataSection: { marginTop: 12, gap: 8, alignItems: 'flex-start' },
+   dataTitle: { fontSize: 14, color: color.muted, marginBottom: 4 },
    alternate: { backgroundColor: color.card },
    legend: { fontSize: 10, lineHeight: 16, letterSpacing: 1.1 },
    metric: { minWidth: 85, padding: 6 },
