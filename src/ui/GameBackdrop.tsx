@@ -80,12 +80,6 @@ export const Starlight = memo(function Starlight(): ReactElement {
    return (
       <View pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden>
          <Svg width="100%" height="100%" accessible={false}>
-            <Defs>
-               <RadialGradient id={halo}>
-                  <Stop offset="0%" stopColor={color.accent} stopOpacity={0.46} />
-                  <Stop offset="100%" stopColor={color.accent} stopOpacity={0} />
-               </RadialGradient>
-            </Defs>
             {dust.map(([x, y], index) => (
                <Circle
                   key={x + ':' + y}
@@ -96,24 +90,34 @@ export const Starlight = memo(function Starlight(): ReactElement {
                   opacity={0.19 + (index % 4) * 0.07}
                />
             ))}
-            {glints.map(([x, y, size]) => (
-               <Svg
-                  key={x + ':' + y}
-                  x={x + '%'}
-                  y={y + '%'}
-                  width={size}
-                  height={size}
-                  viewBox="0 0 16 16"
-               >
-                  <Circle cx={8} cy={8} r={8} fill={`url(#${halo})`} />
+         </Svg>
+         {glints.map(([x, y, size], index) => (
+            <View
+               key={x + ':' + y}
+               style={{
+                  position: 'absolute',
+                  left: `${x}%`,
+                  top: `${y}%`,
+                  width: size,
+                  height: size,
+               }}
+            >
+               <Svg width={size} height={size} viewBox="0 0 16 16" accessible={false}>
+                  <Defs>
+                     <RadialGradient id={`${halo}-${index}`}>
+                        <Stop offset="0%" stopColor={color.accent} stopOpacity={0.32} />
+                        <Stop offset="100%" stopColor={color.accent} stopOpacity={0} />
+                     </RadialGradient>
+                  </Defs>
+                  <Circle cx={8} cy={8} r={8} fill={`url(#${halo}-${index})`} />
                   <Path
                      d="M8 3Q8.8 7.2 12 8Q8.8 8.8 8 13Q7.2 8.8 4 8Q7.2 7.2 8 3Z"
                      fill={color.accent}
-                     opacity={0.72}
+                     opacity={0.56}
                   />
                </Svg>
-            ))}
-         </Svg>
+            </View>
+         ))}
       </View>
    );
 });
