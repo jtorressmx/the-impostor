@@ -11,6 +11,7 @@ export const palette = {
    'bone-dim': '#D8D1C4',
    signal: '#FF4A36',
    'signal-soft': '#FF6A58',
+   danger: '#FF8787',
    mint: '#8FE3B9',
    gold: '#FFC35A',
    silver: '#C9CCD6',
@@ -27,9 +28,16 @@ export const color = {
    muted: palette['ink-300'],
    text: palette.bone,
    accent: palette.signal,
-   overlay: '#0C0A10CC',
-   paleChip: '#0C0A101A',
+   overlay: `${palette['ink-950']}CC`,
+   paleChip: `${palette['ink-950']}1A`,
    stripe: '#FFFFFF07',
+} as const;
+
+export const curtain = {
+   top: palette['ink-850'],
+   middle: palette['ink-800'],
+   base: palette['ink-900'],
+   glow: palette['ink-600'],
 } as const;
 
 export const space = { xxs: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32, xxxl: 48 };

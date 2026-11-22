@@ -9,7 +9,7 @@ import { JetBrainsMono_600SemiBold } from '@expo-google-fonts/jetbrains-mono/600
 import { JetBrainsMono_700Bold } from '@expo-google-fonts/jetbrains-mono/700Bold';
 import { useFonts } from 'expo-font';
 import { createContext, useContext, type ReactElement, type ReactNode } from 'react';
-import { Platform, Text, type TextProps } from 'react-native';
+import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
 import { color, typeSize } from './tokens';
 
@@ -50,13 +50,39 @@ export function ThemeFonts({ children }: { children: ReactNode }): ReactElement 
  * @param props.aria-level The heading level when rendered on web.
  * @returns The styled native text.
  */
-export function ThemeText({ face = 'sans400', style, ...props }: ThemeTextProps): ReactElement {
+export function ThemeText({ face, style, ...props }: ThemeTextProps): ReactElement {
    const loaded = useContext(FontReady);
-   const fontFamily = loaded ? face : face.startsWith('mono') ? monoFallback : undefined;
+   const weight = StyleSheet.flatten(style)?.fontWeight;
+   const numeric = weight === 'bold' ? 700 : Number(weight);
+   const chosen =
+      face ??
+      (numeric >= 800
+         ? 'sans800'
+         : numeric >= 700
+           ? 'sans700'
+           : numeric >= 600
+             ? 'sans600'
+             : numeric >= 500
+               ? 'sans500'
+               : 'sans400');
+   const fontFamily = loaded ? chosen : chosen.startsWith('mono') ? monoFallback : undefined;
    return (
       <Text
          {...props}
-         style={[{ color: color.text, fontSize: typeSize.body, fontFamily }, style]}
+         style={[
+            { color: color.text, fontSize: typeSize.body },
+            style,
+            { fontFamily },
+            loaded && { fontWeight: 'normal' },
+         ]}
       />
    );
+}
+
+/**
+ * Returns a loaded sans font for native text inputs.
+ * @returns The named regular face, or the platform default during font loading.
+ */
+export function useInputFont(): string | undefined {
+   return useContext(FontReady) ? 'sans400' : undefined;
 }
