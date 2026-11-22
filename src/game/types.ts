@@ -48,7 +48,7 @@ export type RoundPhase =
    | { kind: 'ready'; until: number; resume: Debate | null }
    | Debate
    | { kind: 'vote' }
-   | { kind: 'result'; end: RoundEnd; previousLeaders: string[] };
+   | { kind: 'result'; end: RoundEnd };
 export type Match = { round: Round; expelled: string[]; phase: RoundPhase };
 
 export type GameState = {

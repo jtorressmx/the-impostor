@@ -10,7 +10,6 @@ import {
    scoreRound,
    seriesComplete,
    setupProblem,
-   standings,
 } from './rules';
 import { defaultGameData } from './storage';
 import type { Debate, GameData, GameState, Match, Outcome, Player, Setup } from './types';
@@ -87,16 +86,13 @@ function finish(
    guesserId: string | null = null
 ): GameState {
    const end = scoreRound(match.round, outcome, guesserId);
-   const previousLeaders = standings(state.data)
-      .slice(0, 3)
-      .map(({ id }) => id);
    return {
       ...state,
       data: {
          ...recordRound(state.data, match.round, end),
          completedRounds: state.data.completedRounds + Number(state.data.setup.roundLimit > 0),
       },
-      match: { ...match, phase: { kind: 'result', end, previousLeaders } },
+      match: { ...match, phase: { kind: 'result', end } },
    };
 }
 

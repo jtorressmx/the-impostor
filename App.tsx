@@ -56,15 +56,7 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
       case 'vote':
          return <VoteScreen match={match} dispatch={dispatch} />;
       case 'result':
-         return (
-            <ResultScreen
-               data={data}
-               match={match}
-               end={phase.end}
-               previousLeaders={phase.previousLeaders}
-               dispatch={dispatch}
-            />
-         );
+         return <ResultScreen data={data} match={match} end={phase.end} dispatch={dispatch} />;
    }
 }
 
