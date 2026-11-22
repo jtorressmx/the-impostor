@@ -13,7 +13,6 @@ import {
    newId,
    POINTS,
    recommendedSeconds,
-   seriesComplete,
    setupProblem,
 } from '../game/rules';
 import { startRoundAction, type GameAction } from '../game/state';
@@ -186,7 +185,6 @@ export function SetupScreen({
    const limit = maxImpostors(players.length);
    const impostors = Math.min(setup.impostors, limit);
    const problem = setupProblem(data);
-   const complete = seriesComplete(data);
    const duration = debateTimeLabel(setup.seconds ?? recommendedSeconds(players.length));
    const rounds = roundOptions[setup.roundLimit].label;
    useEffect(() => {
@@ -227,13 +225,13 @@ export function SetupScreen({
                   </Text>
                ) : null}
                <Action
-                  label={complete ? 'Iniciar partida' : 'Iniciar juego'}
+                  label="Iniciar partida"
                   style={styles.start}
                   icon={ArrowRightIcon}
                   trailing
                   variant="primary"
-                  disabled={!complete && !!problem}
-                  onPress={() => dispatch(complete ? { type: 'new-series' } : startRoundAction())}
+                  disabled={!!problem}
+                  onPress={() => dispatch(startRoundAction())}
                />
             </>
          }

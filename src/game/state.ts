@@ -23,7 +23,6 @@ export type GameAction =
    | { type: 'reset-data' }
    | { type: 'ranking'; open: boolean }
    | { type: 'start'; seed: number }
-   | { type: 'new-series' }
    | { type: 'quit' }
    | { type: 'toggle-role' }
    | { type: 'see-role' }
@@ -338,13 +337,12 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
          }
          if (!action.open && !match && seriesComplete(data)) return resetSeries(data);
          return !match ? { ...state, rankingOpen: action.open } : state;
-      case 'new-series':
-         return seriesComplete(data) && (!match || match.phase.kind === 'result')
-            ? resetSeries(data)
-            : state;
       case 'start': {
-         if (seriesComplete(data) || state.rankingOpen || (match && match.phase.kind !== 'result'))
-            return state;
+         if (state.rankingOpen || (match && match.phase.kind !== 'result')) return state;
+         if (seriesComplete(data)) {
+            if (match || setupProblem(data)) return state;
+            return reduceGame(resetSeries(data), action);
+         }
          if (setupProblem(data)) return match ? { ...state, match: null } : state;
          const roundNumber = state.roundNumber + 1;
          const { round, usedWords } = dealRound(data, state.usedWords, roundNumber, action.seed);
