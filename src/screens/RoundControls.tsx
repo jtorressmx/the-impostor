@@ -1,13 +1,12 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { COUNTDOWN_SECONDS } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { Player } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
 import { Action, ConfirmationSheet, Eyebrow, layout, Sheet } from '../ui/components';
-import { Starlight } from '../ui/GameBackdrop';
+import { GameBackdrop } from '../ui/GameBackdrop';
 import { CloseIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
 
@@ -224,7 +223,10 @@ export function ExpulsionCountdown({
    if (seconds === 0) return <>{children}</>;
    return (
       <Modal animationType="fade" onRequestClose={() => {}}>
-         <CountdownFace label="Revelando el rol de" name={name} seconds={seconds} />
+         <View style={styles.countdownModal}>
+            <GameBackdrop />
+            <CountdownFace label="Revelando el rol de" name={name} seconds={seconds} />
+         </View>
       </Modal>
    );
 }
@@ -289,76 +291,43 @@ function CountdownFace({
    name: string;
    seconds: number;
 }): ReactElement {
-   const circumference = 2 * Math.PI * 49;
+   const { height, width } = useWindowDimensions();
+   const countSize = Math.min(240, width * 0.6, Math.max(96, height * 0.3));
    return (
       <View style={styles.countdown} accessibilityViewIsModal>
-         <Starlight />
          <Text style={styles.timerMuted}>{label}</Text>
          <Text accessibilityRole="header" face="sans800" style={styles.countName}>
             {name}
          </Text>
-         <View style={styles.countRing}>
-            <Svg
-               width="100%"
-               height="100%"
-               viewBox="0 0 110 110"
-               style={StyleSheet.absoluteFill}
-               aria-hidden
-            >
-               <Circle
-                  cx={55}
-                  cy={55}
-                  r={49}
-                  fill={color.surface}
-                  stroke={color.raised}
-                  strokeWidth={5}
-               />
-               <Circle
-                  cx={55}
-                  cy={55}
-                  r={49}
-                  fill="none"
-                  stroke={color.accent}
-                  strokeWidth={5}
-                  strokeLinecap="round"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={circumference * (1 - seconds / COUNTDOWN_SECONDS)}
-                  rotation={-90}
-                  origin="55, 55"
-               />
-            </Svg>
-            <Text
-               accessibilityRole="timer"
-               accessibilityLiveRegion="polite"
-               face="mono700"
-               style={styles.count}
-            >
-               {seconds}
-            </Text>
-         </View>
+         <Text
+            accessibilityRole="timer"
+            accessibilityLiveRegion="polite"
+            face="sans800"
+            style={[styles.count, { fontSize: countSize, lineHeight: countSize * 1.1 }]}
+         >
+            {seconds}
+         </Text>
       </View>
    );
 }
 
 const styles = StyleSheet.create({
+   countdownModal: { flex: 1, backgroundColor: color.background },
    countdown: {
       flex: 1,
       alignItems: 'center',
       justifyContent: 'center',
       gap: space.sm,
-      backgroundColor: color.background,
       padding: space.lg,
    },
-   count: { fontSize: 58, color: color.text },
+   count: {
+      color: color.text,
+      textAlign: 'center',
+      marginTop: space.md,
+      fontVariant: ['tabular-nums'],
+   },
    countName: { fontSize: 38, color: color.text, textAlign: 'center' },
    timerMuted: { color: color.muted },
-   countRing: {
-      width: 128,
-      height: 128,
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginTop: space.md,
-   },
    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
    choice: {
       flexGrow: 1,
