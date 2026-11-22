@@ -7,10 +7,12 @@ import type { GameAction } from '../game/state';
 import type { Debate, Match, Player } from '../game/types';
 import { useDebateClock } from '../game/useDebateClock';
 import { ThemeText as Text } from '../theme/fonts';
+import { size, typeSize } from '../theme/tokens';
 import { Action, Eyebrow, IconAction, layout, Page } from '../ui/components';
 import { ExpulsionIllustration } from '../ui/GameIllustration';
 import { ArrowRightIcon, ArrowLeftIcon, BulbIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
+import { PresentationControls, usePresentation } from '../ui/Presentation';
 import { GuessScreen, PlayerChoice, QuitButton } from './RoundControls';
 
 const ring = 124;
@@ -39,6 +41,7 @@ type Props = { match: Match; phase: Debate; dispatch: (action: GameAction) => vo
  * @returns The native discussion screen.
  */
 export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
+   const { rotated } = usePresentation();
    const [guessOpen, setGuessOpen] = useState(false);
    const { round, expelled } = match;
    const clock = useDebateClock(round, phase);
@@ -93,101 +96,115 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
       );
    }
    return (
-      <Page>
-         <View style={[layout.spread, styles.header]}>
+      <Page maxWidth={rotated ? 960 : 440}>
+         <View style={[layout.spread, styles.header, rotated && styles.shortHeader]}>
             <QuitButton dispatch={dispatch} />
+            <PresentationControls />
          </View>
-         <View style={styles.timing}>
-            {starter && expelled.length === 0 ? (
-               <View style={styles.starter}>
-                  <Text style={styles.timerMuted}>Empieza</Text>
-                  <Text face="sans800" style={styles.starterName}>
-                     {starter.name}
-                  </Text>
-               </View>
-            ) : null}
-            <View style={styles.ring}>
-               <Svg width="100%" height="100%" viewBox="0 0 280 280" aria-hidden>
-                  <G rotation={-90} origin="140, 140">
-                     {ticks.map(({ index, x1, y1, x2, y2, width }) => (
-                        <Line
-                           key={index}
-                           x1={x1}
-                           y1={y1}
-                           x2={x2}
-                           y2={y2}
-                           strokeWidth={width}
-                           stroke={index / 60 < clock.progress ? color.subtle : color.raised}
+         <View style={[styles.debateBody, rotated && styles.horizontalBody]}>
+            <View style={[styles.timing, rotated && styles.horizontalTiming]}>
+               {starter && expelled.length === 0 ? (
+                  <View style={styles.starter}>
+                     <Text style={styles.timerMuted}>Empieza</Text>
+                     <Text
+                        face="sans800"
+                        style={[styles.starterName, rotated && styles.compactName]}
+                     >
+                        {starter.name}
+                     </Text>
+                  </View>
+               ) : null}
+               <View style={[styles.ring, rotated && styles.compactRing]}>
+                  <Svg width="100%" height="100%" viewBox="0 0 280 280" aria-hidden>
+                     <G rotation={-90} origin="140, 140">
+                        {ticks.map(({ index, x1, y1, x2, y2, width }) => (
+                           <Line
+                              key={index}
+                              x1={x1}
+                              y1={y1}
+                              x2={x2}
+                              y2={y2}
+                              strokeWidth={width}
+                              stroke={index / 60 < clock.progress ? color.subtle : color.raised}
+                           />
+                        ))}
+                        <Circle
+                           cx={140}
+                           cy={140}
+                           r={ring}
+                           fill={color.surface}
+                           stroke={color.raised}
+                           strokeWidth={10}
                         />
-                     ))}
-                     <Circle
-                        cx={140}
-                        cy={140}
-                        r={ring}
-                        fill={color.surface}
-                        stroke={color.raised}
-                        strokeWidth={10}
-                     />
-                     <Circle
-                        cx={140}
-                        cy={140}
-                        r={ring}
-                        fill="none"
-                        stroke={
-                           clock.timeUp ? color.raised : clock.limited ? color.accent : color.subtle
-                        }
-                        strokeWidth={10}
-                        strokeLinecap="round"
-                        strokeDasharray={circumference}
-                        strokeDashoffset={circumference * (1 - clock.progress)}
-                     />
-                  </G>
-               </Svg>
-               <View style={styles.timeFace}>
-                  {clock.timeUp || !clock.limited ? (
-                     <Eyebrow style={styles.timerMuted}>
-                        {clock.timeUp ? 'Se acabó' : 'Transcurrido'}
-                     </Eyebrow>
-                  ) : null}
-                  <Text
-                     accessibilityRole="timer"
-                     face="mono600"
-                     style={[styles.clock, (clock.timeUp || clock.urgent) && styles.danger]}
-                  >
-                     {formatTime(clock.seconds)}
-                  </Text>
+                        <Circle
+                           cx={140}
+                           cy={140}
+                           r={ring}
+                           fill="none"
+                           stroke={
+                              clock.timeUp
+                                 ? color.raised
+                                 : clock.limited
+                                   ? color.accent
+                                   : color.subtle
+                           }
+                           strokeWidth={10}
+                           strokeLinecap="round"
+                           strokeDasharray={circumference}
+                           strokeDashoffset={circumference * (1 - clock.progress)}
+                        />
+                     </G>
+                  </Svg>
+                  <View style={styles.timeFace}>
+                     {clock.timeUp || !clock.limited ? (
+                        <Eyebrow style={styles.timerMuted}>
+                           {clock.timeUp ? 'Se acabó' : 'Transcurrido'}
+                        </Eyebrow>
+                     ) : null}
+                     <Text
+                        accessibilityRole="timer"
+                        face="mono600"
+                        style={[
+                           styles.clock,
+                           rotated && styles.compactClock,
+                           (clock.timeUp || clock.urgent) && styles.danger,
+                        ]}
+                     >
+                        {formatTime(clock.seconds)}
+                     </Text>
+                  </View>
                </View>
+               {clock.soundUnavailable ? (
+                  <Text style={[layout.muted, styles.timerMuted]}>
+                     La alerta sonora no está disponible.
+                  </Text>
+               ) : null}
             </View>
-            {clock.soundUnavailable ? (
-               <Text style={[layout.muted, styles.timerMuted]}>
-                  La alerta sonora no está disponible.
-               </Text>
-            ) : null}
-         </View>
-         <View style={styles.actions}>
-            {voteOpen ? (
-               <Action
-                  label="Votación final"
-                  icon={ArrowRightIcon}
-                  trailing
-                  variant="primary"
-                  onPress={() => dispatch({ type: 'vote', now: Date.now() })}
-               />
-            ) : null}
-            {!clock.timeUp ? (
-               <Action
-                  label="Expulsar a alguien"
-                  variant="primary"
-                  onPress={() => dispatch({ type: 'pause-debate', now: Date.now() })}
-               />
-            ) : null}
-            {round.impostorGuess && !clock.timeUp ? (
-               <Action
-                  label="Los impostores adivinaron la palabra"
-                  variant="quiet"
-                  onPress={() => setGuessOpen(true)}
-               />
-            ) : null}
+            <View style={[styles.actions, rotated && styles.horizontalActions]}>
+               {voteOpen ? (
+                  <Action
+                     label="Votación final"
+                     icon={ArrowRightIcon}
+                     trailing
+                     variant="primary"
+                     onPress={() => dispatch({ type: 'vote', now: Date.now() })}
+                  />
+               ) : null}
+               {!clock.timeUp ? (
+                  <Action
+                     label="Expulsar a alguien"
+                     variant="primary"
+                     onPress={() => dispatch({ type: 'pause-debate', now: Date.now() })}
+                  />
+               ) : null}
+               {round.impostorGuess && !clock.timeUp ? (
+                  <Action
+                     label="Los impostores adivinaron la palabra"
+                     variant="quiet"
+                     onPress={() => setGuessOpen(true)}
+                  />
+               ) : null}
+            </View>
          </View>
       </Page>
    );
@@ -214,8 +231,10 @@ function ExpulsionPicker({
    onConfirm: (id: string) => void;
 }): ReactElement {
    const [selected, setSelected] = useState<string | null>(null);
+   const { rotated } = usePresentation();
    return (
       <Page
+         maxWidth={rotated ? 960 : 440}
          footer={
             <Action
                label="Confirmar expulsión"
@@ -232,6 +251,7 @@ function ExpulsionPicker({
             <Text accessibilityRole="header" face="sans800" style={styles.pickerTitle}>
                Expulsar a alguien
             </Text>
+            <PresentationControls />
          </View>
          <PlayerChoice
             players={players}
@@ -314,6 +334,14 @@ function ExpulsionResult({
 }
 
 const styles = StyleSheet.create({
+   debateBody: { flexGrow: 1 },
+   horizontalBody: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
+   horizontalTiming: { flex: 1, gap: space.xs, marginVertical: 0 },
+   horizontalActions: { flex: 1, marginTop: 0, paddingTop: 0 },
+   compactRing: { width: size.swatch * 3, height: size.swatch * 3 },
+   compactClock: { fontSize: typeSize.display, lineHeight: size.primaryButton },
+   compactName: { fontSize: typeSize.section, lineHeight: size.chip },
+   shortHeader: { height: size.button },
    header: { height: 64 },
    starter: { alignItems: 'center', gap: space.xs, maxWidth: '100%' },
    timerMuted: { color: color.muted },

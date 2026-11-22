@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { BackHandler, Platform, StatusBar, StyleSheet } from 'react-native';
+import { BackHandler, Platform, StatusBar, StyleSheet, View } from 'react-native';
 import {
    initialWindowMetrics,
    SafeAreaProvider,
@@ -20,6 +20,7 @@ import { VoteScreen } from './src/screens/VotingScreens';
 import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
 import { GameBackdrop } from './src/ui/GameBackdrop';
 import { color } from './src/ui/theme';
+import { PresentationProvider, PresentationViewport, usePresentation } from './src/ui/Presentation';
 
 type ScreenProps = {
    state: GameState;
@@ -74,6 +75,19 @@ function GameStartup(): ReactElement {
    const [quitOpen, setQuitOpen] = useState(false);
    const phase = state?.match?.phase.kind;
    const rankingOpen = state?.rankingOpen;
+   const { rotated } = usePresentation();
+   const currentPhase = state?.match?.phase;
+   const orientationScope = quitOpen
+      ? 'quit'
+      : rankingOpen
+        ? 'ranking'
+        : currentPhase?.kind === 'debate'
+          ? currentPhase.pending
+             ? 'expulsion-result'
+             : currentPhase.pausedAt !== null
+               ? 'expulsion-selection'
+               : 'debate'
+          : (phase ?? 'setup');
 
    useEffect(() => {
       if (Platform.OS !== 'android') return;
@@ -88,30 +102,40 @@ function GameStartup(): ReactElement {
    }, [dispatch, phase, rankingOpen]);
 
    return (
-      <SafeAreaView style={styles.surface} edges={phase === 'reveal' ? [] : undefined}>
-         <StatusBar barStyle="light-content" />
-         <GameBackdrop />
-         {storageError ? (
-            <ThemeText accessibilityRole="alert" style={styles.notice}>
-               El guardado local no está disponible. Puedes seguir jugando.
-            </ThemeText>
-         ) : null}
-         {state && !fontsPending ? (
-            <GameScreen state={state} dispatch={dispatch} save={save} />
-         ) : (
-            <LoadingScreen />
-         )}
-         {quitOpen ? (
-            <QuitConfirmation
-               bottom={phase === 'reveal'}
-               onClose={() => setQuitOpen(false)}
-               onConfirm={() => {
-                  setQuitOpen(false);
-                  dispatch({ type: 'quit' });
-               }}
-            />
-         ) : null}
-      </SafeAreaView>
+      <PresentationViewport
+         enabled={!phase || phase === 'vote' || phase === 'debate'}
+         scope={orientationScope}
+      >
+         <SafeAreaView
+            style={styles.surface}
+            edges={rotated ? ['left', 'right', 'bottom'] : phase === 'reveal' ? [] : undefined}
+         >
+            <StatusBar barStyle="light-content" hidden={rotated} />
+            <View style={styles.content}>
+               <GameBackdrop />
+               {storageError ? (
+                  <ThemeText accessibilityRole="alert" style={styles.notice}>
+                     El guardado local no está disponible. Puedes seguir jugando.
+                  </ThemeText>
+               ) : null}
+               {state && !fontsPending ? (
+                  <GameScreen state={state} dispatch={dispatch} save={save} />
+               ) : (
+                  <LoadingScreen />
+               )}
+               {quitOpen ? (
+                  <QuitConfirmation
+                     bottom={phase === 'reveal'}
+                     onClose={() => setQuitOpen(false)}
+                     onConfirm={() => {
+                        setQuitOpen(false);
+                        dispatch({ type: 'quit' });
+                     }}
+                  />
+               ) : null}
+            </View>
+         </SafeAreaView>
+      </PresentationViewport>
    );
 }
 
@@ -123,7 +147,9 @@ export default function App(): ReactElement {
    return (
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
          <ThemeFonts>
-            <GameStartup />
+            <PresentationProvider>
+               <GameStartup />
+            </PresentationProvider>
          </ThemeFonts>
       </SafeAreaProvider>
    );
@@ -131,5 +157,6 @@ export default function App(): ReactElement {
 
 const styles = StyleSheet.create({
    surface: { flex: 1, backgroundColor: color.background },
+   content: { flex: 1, overflow: 'hidden' },
    notice: { padding: 8, textAlign: 'center', backgroundColor: color.surface },
 });

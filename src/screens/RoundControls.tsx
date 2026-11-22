@@ -9,6 +9,7 @@ import { typeSize } from '../theme/tokens';
 import { Action, ConfirmationSheet, Eyebrow, IconAction, layout, Page } from '../ui/components';
 import { ArrowLeftIcon, CloseIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
+import { usePresentation } from '../ui/Presentation';
 
 /**
  * Prompts the player to confirm leaving the active round.
@@ -95,6 +96,7 @@ export function PlayerChoice({
    expelled?: readonly string[];
 }): ReactElement {
    const cards = tall || square;
+   const { rotated } = usePresentation();
    return (
       <View
          style={[styles.grid, cards && styles.cardGrid]}
@@ -119,8 +121,9 @@ export function PlayerChoice({
                   style={[
                      styles.choice,
                      cards && styles.card,
-                     tall && styles.tall,
-                     square && styles.square,
+                     tall && !rotated && styles.tall,
+                     square && !rotated && styles.square,
+                     cards && rotated && styles.horizontalCard,
                      checked && styles.checked,
                      disabled && styles.unavailable,
                   ]}
@@ -355,6 +358,12 @@ const styles = StyleSheet.create({
    },
    square: { aspectRatio: 1 },
    tall: { minHeight: 112, paddingVertical: space.sm },
+   horizontalCard: {
+      width: '23.5%',
+      minHeight: 96,
+      aspectRatio: undefined,
+      paddingVertical: space.sm,
+   },
    avatar: {
       width: 44,
       height: 44,

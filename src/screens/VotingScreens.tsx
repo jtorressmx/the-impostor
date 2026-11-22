@@ -5,8 +5,10 @@ import { matchStatus } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { Match } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
+import { size, typeSize } from '../theme/tokens';
 import { Action, layout, Page } from '../ui/components';
 import { color, space } from '../ui/theme';
+import { PresentationControls, usePresentation } from '../ui/Presentation';
 import { PlayerChoice, QuitButton } from './RoundControls';
 
 type VoteProps = { match: Match; dispatch: (action: GameAction) => void };
@@ -19,6 +21,7 @@ type VoteProps = { match: Match; dispatch: (action: GameAction) => void };
  * @returns The voting screen.
  */
 export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
+   const { rotated } = usePresentation();
    const [selected, setSelected] = useState<string[]>([]);
    const { players, impostorIds } = matchStatus(match);
    const required = impostorIds.length;
@@ -26,6 +29,7 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
    const complete = chosen.length === required;
    return (
       <Page
+         maxWidth={rotated ? 960 : 440}
          footer={
             <Action
                label={
@@ -43,11 +47,16 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
             />
          }
       >
-         <View style={[layout.spread, styles.header]}>
+         <View style={[layout.spread, styles.header, rotated && styles.compactHeader]}>
             <QuitButton dispatch={dispatch} />
+            <PresentationControls />
          </View>
-         <View style={styles.intro}>
-            <Text accessibilityRole="header" face="sans800" style={styles.voteTitle}>
+         <View style={[styles.intro, rotated && styles.horizontalIntro]}>
+            <Text
+               accessibilityRole="header"
+               face="sans800"
+               style={[styles.voteTitle, rotated && styles.compactTitle]}
+            >
                Votación final
             </Text>
             <Text face="sans600" style={styles.question}>
@@ -80,6 +89,16 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
 }
 
 const styles = StyleSheet.create({
+   compactHeader: { height: size.button },
+   compactTitle: { fontSize: typeSize.section, lineHeight: size.chip, letterSpacing: 0 },
+   horizontalIntro: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: space.sm,
+      paddingVertical: 0,
+   },
    header: { height: 64 },
    intro: { gap: space.xs, paddingVertical: space.sm },
    question: { fontSize: 20 },

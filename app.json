@@ -14,7 +14,11 @@
          "supportsTablet": false,
          "requireFullScreen": true,
          "infoPlist": {
-            "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]
+            "UISupportedInterfaceOrientations": [
+               "UIInterfaceOrientationPortrait",
+               "UIInterfaceOrientationLandscapeLeft",
+               "UIInterfaceOrientationLandscapeRight"
+            ]
          }
       },
       "plugins": [
@@ -24,6 +28,12 @@
                "microphonePermission": false,
                "recordAudioAndroid": false,
                "enableBackgroundPlayback": false
+            }
+         ],
+         [
+            "expo-screen-orientation",
+            {
+               "initialOrientation": "PORTRAIT_UP"
             }
          ]
       ],
