@@ -33,7 +33,6 @@ import {
    MinusIcon,
    PencilIcon,
    PlusIcon,
-   ReplayIcon,
    TrashIcon,
    TrophyIcon,
 } from '../ui/icons/UiIcons';
@@ -70,7 +69,6 @@ const instructions = [
 /**
  * Opens a setting and shows its current value.
  * @param props The row content and navigation action.
- * @param props.icon The glyph for the setting.
  * @param props.title The visible and accessible label.
  * @param props.value The current setting.
  * @param props.detail Optional context for the current value.
@@ -79,14 +77,12 @@ const instructions = [
  * @returns The navigation row.
  */
 function SetupLink({
-   icon: Icon,
    title,
    value,
    detail,
    divided,
    onPress,
 }: {
-   icon: IconComponent;
    title: string;
    value: string;
    detail?: string;
@@ -105,7 +101,6 @@ function SetupLink({
             pressed && styles.settingPressed,
          ]}
       >
-         <Icon size={22} color={color.muted} />
          <Text face="sans600" style={styles.settingLabel}>
             {title}
          </Text>
@@ -241,7 +236,6 @@ export function SetupScreen({
                   disabled={!!problem}
                   onPress={() => dispatch(startRoundAction())}
                />
-               <Text style={styles.appCredit}>{appCredit}</Text>
             </>
          }
       >
@@ -324,7 +318,6 @@ export function SetupScreen({
                   <Text face="sans700" style={styles.packageTitle}>
                      Paquetes de palabras
                   </Text>
-                  <Text style={layout.muted}>Paquetes seleccionados</Text>
                </View>
                <ArrowRightIcon size={20} color={color.muted} />
             </Pressable>
@@ -352,21 +345,15 @@ export function SetupScreen({
                   checked={setup.timedVote}
                   onChange={(timedVote) => dispatch({ type: 'setup', patch: { timedVote } })}
                />
+            </View>
+            <View style={styles.settings}>
                <SetupLink
-                  icon={ClockIcon}
                   title="Tiempo de debate"
                   value={duration}
-                  divided
                   detail={setup.seconds === null ? 'Recomendado' : undefined}
                   onPress={() => setStep('time')}
                />
-               <SetupLink
-                  icon={ReplayIcon}
-                  title="Rondas"
-                  value={rounds}
-                  divided
-                  onPress={() => setStep('rounds')}
-               />
+               <SetupLink title="Rondas" value={rounds} divided onPress={() => setStep('rounds')} />
             </View>
          </View>
          {helpOpen ? (
