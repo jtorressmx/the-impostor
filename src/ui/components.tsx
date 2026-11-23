@@ -1,7 +1,5 @@
 import { useEffect, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 import {
-   Animated,
-   Easing,
    KeyboardAvoidingView,
    Modal,
    Platform,
@@ -22,11 +20,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ThemeText as Text, useInputFont } from '../theme/fonts';
-import { easing, motion } from '../theme/tokens';
 import type { IconComponent } from './icons/base';
 import { CloseIcon } from './icons/UiIcons';
 import { color, radius, space } from './theme';
 import { useReducedMotion } from './useReducedMotion';
+import { ScreenTransition } from './ScreenTransition';
 
 type PageProps = {
    children: ReactNode;
@@ -45,66 +43,39 @@ type PageProps = {
  * @returns The native page layout.
  */
 export function Page({ children, footer, onScroll, maxWidth = 440 }: PageProps): ReactElement {
-   const reduced = useReducedMotion();
-   const [entrance] = useState(() => new Animated.Value(1));
-   useEffect(() => {
-      if (reduced) {
-         entrance.setValue(1);
-         return;
-      }
-      entrance.setValue(0);
-      const animation = Animated.timing(entrance, {
-         toValue: 1,
-         duration: motion.rise.duration,
-         easing: Easing.bezier(...easing.entrance),
-         useNativeDriver: Platform.OS !== 'web',
-      });
-      animation.start();
-      return () => animation.stop();
-   }, [entrance, reduced]);
-
    return (
-      <KeyboardAvoidingView
-         style={styles.fill}
-         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-         <Animated.ScrollView
-            style={{
-               opacity: entrance,
-               transform: [
-                  {
-                     translateY: entrance.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [motion.rise.offset, 0],
-                     }),
-                  },
-               ],
-            }}
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="handled"
-            onScroll={onScroll}
-            scrollEventThrottle={onScroll ? 32 : undefined}
-            contentContainerStyle={[styles.page, { maxWidth }]}
+      <ScreenTransition>
+         <KeyboardAvoidingView
+            style={styles.fill}
+            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
          >
-            {children}
-         </Animated.ScrollView>
-         {footer ? (
-            <View style={[styles.footer, { maxWidth }]}>
-               <View pointerEvents="none" style={styles.footerFade} aria-hidden>
-                  <Svg width="100%" height="100%">
-                     <Defs>
-                        <LinearGradient id="footer-glow" x1="0%" y1="0%" x2="0%" y2="100%">
-                           <Stop offset="0%" stopColor={color.background} stopOpacity={0} />
-                           <Stop offset="100%" stopColor={color.background} />
-                        </LinearGradient>
-                     </Defs>
-                     <Rect width="100%" height="100%" fill="url(#footer-glow)" />
-                  </Svg>
+            <ScrollView
+               keyboardDismissMode="on-drag"
+               keyboardShouldPersistTaps="handled"
+               onScroll={onScroll}
+               scrollEventThrottle={onScroll ? 32 : undefined}
+               contentContainerStyle={[styles.page, { maxWidth }]}
+            >
+               {children}
+            </ScrollView>
+            {footer ? (
+               <View style={[styles.footer, { maxWidth }]}>
+                  <View pointerEvents="none" style={styles.footerFade} aria-hidden>
+                     <Svg width="100%" height="100%">
+                        <Defs>
+                           <LinearGradient id="footer-glow" x1="0%" y1="0%" x2="0%" y2="100%">
+                              <Stop offset="0%" stopColor={color.background} stopOpacity={0} />
+                              <Stop offset="100%" stopColor={color.background} />
+                           </LinearGradient>
+                        </Defs>
+                        <Rect width="100%" height="100%" fill="url(#footer-glow)" />
+                     </Svg>
+                  </View>
+                  {footer}
                </View>
-               {footer}
-            </View>
-         ) : null}
-      </KeyboardAvoidingView>
+            ) : null}
+         </KeyboardAvoidingView>
+      </ScreenTransition>
    );
 }
 

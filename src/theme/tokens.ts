@@ -61,6 +61,7 @@ export const easing = {
 } as const;
 
 export const loadingMotion = { duration: 1100 } as const;
+export const screenMotion = { duration: 300, offset: space.xs } as const;
 
 export const motion = {
    rise: { label: 'Ascenso', duration: 450, offset: 14 },

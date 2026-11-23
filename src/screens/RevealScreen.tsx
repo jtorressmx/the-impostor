@@ -21,6 +21,7 @@ import { GameIllustration } from '../ui/GameIllustration';
 import { ArrowRightIcon, ChevronDownIcon, MaskIcon, UsersIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
 import { useReducedMotion } from '../ui/useReducedMotion';
+import { ScreenTransition } from '../ui/ScreenTransition';
 import { QuitButton } from './RoundControls';
 
 type RevealPhase = Extract<RoundPhase, { kind: 'reveal' }>;
@@ -42,48 +43,50 @@ export function RevealScreen({ round, phase, dispatch }: Props): ReactElement {
    const next = round.players[phase.index + 1];
    const insets = useSafeAreaInsets();
    return (
-      <View style={styles.screen}>
-         <RoleCard key={player.id} round={round} phase={phase} dispatch={dispatch} />
-         <View
-            pointerEvents="box-none"
-            style={[styles.layer, { top: insets.top, left: insets.left, right: insets.right }]}
-         >
-            <View pointerEvents="box-none" style={styles.topActions}>
-               <QuitButton dispatch={dispatch} bottom />
-            </View>
-         </View>
-         {
+      <ScreenTransition>
+         <View style={styles.screen}>
+            <RoleCard key={player.id} round={round} phase={phase} dispatch={dispatch} />
             <View
                pointerEvents="box-none"
-               style={[
-                  styles.layer,
-                  { bottom: insets.bottom, left: insets.left, right: insets.right },
-               ]}
+               style={[styles.layer, { top: insets.top, left: insets.left, right: insets.right }]}
             >
-               <View pointerEvents="box-none" style={styles.bottomActions}>
-                  {!phase.seen ? (
-                     <Text face="sans600" style={styles.nextHint}>
-                        Desliza hacia arriba para ver tu palabra
-                     </Text>
-                  ) : next ? (
-                     <Text face="sans600" style={styles.nextHint}>
-                        Pasar al siguiente jugador
-                     </Text>
-                  ) : null}
-                  <Action
-                     disabled={!phase.seen}
-                     label={next ? 'Jugador siguiente' : 'Comenzar partida'}
-                     icon={ArrowRightIcon}
-                     trailing
-                     variant={next ? 'light' : 'primary'}
-                     style={styles.nextAction}
-                     disabledStyle={styles.nextActionDisabled}
-                     onPress={() => dispatch({ type: 'next-role', now: Date.now() })}
-                  />
+               <View pointerEvents="box-none" style={styles.topActions}>
+                  <QuitButton dispatch={dispatch} bottom />
                </View>
             </View>
-         }
-      </View>
+            {
+               <View
+                  pointerEvents="box-none"
+                  style={[
+                     styles.layer,
+                     { bottom: insets.bottom, left: insets.left, right: insets.right },
+                  ]}
+               >
+                  <View pointerEvents="box-none" style={styles.bottomActions}>
+                     {!phase.seen ? (
+                        <Text face="sans600" style={styles.nextHint}>
+                           Desliza hacia arriba para ver tu palabra
+                        </Text>
+                     ) : next ? (
+                        <Text face="sans600" style={styles.nextHint}>
+                           Pasar al siguiente jugador
+                        </Text>
+                     ) : null}
+                     <Action
+                        disabled={!phase.seen}
+                        label={next ? 'Jugador siguiente' : 'Comenzar partida'}
+                        icon={ArrowRightIcon}
+                        trailing
+                        variant={next ? 'light' : 'primary'}
+                        style={styles.nextAction}
+                        disabledStyle={styles.nextActionDisabled}
+                        onPress={() => dispatch({ type: 'next-role', now: Date.now() })}
+                     />
+                  </View>
+               </View>
+            }
+         </View>
+      </ScreenTransition>
    );
 }
 

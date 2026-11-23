@@ -10,6 +10,7 @@ import { Action, ConfirmationSheet, Eyebrow, IconAction, layout, Page } from '..
 import { ArrowLeftIcon, CloseIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
 import { usePresentation } from '../ui/Presentation';
+import { ScreenTransition } from '../ui/ScreenTransition';
 
 /**
  * Prompts the player to confirm leaving the active round.
@@ -309,20 +310,22 @@ function CountdownFace({
    const { height, width } = useWindowDimensions();
    const countSize = Math.min(240, width * 0.6, Math.max(96, height * 0.3));
    return (
-      <View style={styles.countdown}>
-         <Text style={styles.timerMuted}>{label}</Text>
-         <Text accessibilityRole="header" face="sans800" style={styles.countName}>
-            {name}
-         </Text>
-         <Text
-            accessibilityRole="timer"
-            accessibilityLiveRegion="polite"
-            face="sans800"
-            style={[styles.count, { fontSize: countSize, lineHeight: countSize * 1.1 }]}
-         >
-            {seconds}
-         </Text>
-      </View>
+      <ScreenTransition>
+         <View style={styles.countdown}>
+            <Text style={styles.timerMuted}>{label}</Text>
+            <Text accessibilityRole="header" face="sans800" style={styles.countName}>
+               {name}
+            </Text>
+            <Text
+               accessibilityRole="timer"
+               accessibilityLiveRegion="polite"
+               face="sans800"
+               style={[styles.count, { fontSize: countSize, lineHeight: countSize * 1.1 }]}
+            >
+               {seconds}
+            </Text>
+         </View>
+      </ScreenTransition>
    );
 }
 
