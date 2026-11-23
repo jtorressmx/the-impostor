@@ -35,10 +35,23 @@
             {
                "initialOrientation": "PORTRAIT_UP"
             }
+         ],
+         [
+            "expo-splash-screen",
+            {
+               "backgroundColor": "#0C0A10",
+               "image": "./src/assets/portada.png",
+               "imageWidth": 180,
+               "resizeMode": "contain",
+               "dark": {
+                  "backgroundColor": "#0C0A10"
+               }
+            }
          ]
       ],
       "android": {
          "permissions": ["android.permission.VIBRATE"]
-      }
+      },
+      "backgroundColor": "#0C0A10"
    }
 }

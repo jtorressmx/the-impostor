@@ -1,3 +1,5 @@
+import { useAssets } from 'expo-asset';
+import { hide, preventAutoHideAsync } from 'expo-splash-screen';
 import { useEffect, useState, type ReactElement } from 'react';
 import { BackHandler, Platform, StatusBar, StyleSheet, View } from 'react-native';
 import {
@@ -6,6 +8,12 @@ import {
    SafeAreaView,
 } from 'react-native-safe-area-context';
 
+import civilExit from './src/assets/adios_civil.png';
+import impostorExit from './src/assets/adios_impostor.png';
+import civilWin from './src/assets/civiles_ganan.png';
+import impostorWin from './src/assets/impostores_ganan.png';
+import cover from './src/assets/portada.png';
+import group from './src/assets/todos_felices.png';
 import { getPackages } from './src/game/categories';
 import type { GameAction } from './src/game/state';
 import type { GameState } from './src/game/types';
@@ -23,6 +31,11 @@ import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
 import { GameBackdrop } from './src/ui/GameBackdrop';
 import { color } from './src/ui/theme';
 import { PresentationProvider, PresentationViewport, usePresentation } from './src/ui/Presentation';
+
+const startupAssets = [cover, group, civilWin, impostorWin, civilExit, impostorExit].filter(
+   (source): source is number => typeof source === 'number'
+);
+const splashRetention = preventAutoHideAsync().then(Boolean, () => false);
 
 type ScreenProps = {
    state: GameState;
@@ -93,18 +106,36 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
 }
 
 /**
- * Shows the startup screen until saved data and font loading are settled.
+ * Keeps the native splash visible until data, fonts, artwork and layout are ready.
  * @returns The game inside its safe area.
  */
 function GameStartup(): ReactElement {
    const { state, dispatch, save, storageError } = useGame();
    const fontsPending = useThemeFontsPending();
+   const [assets, assetError] = useAssets(startupAssets);
+   const [layoutReady, setLayoutReady] = useState(false);
+   const startupReady =
+      state !== null && !fontsPending && (assets !== undefined || assetError !== undefined);
    const [quitOpen, setQuitOpen] = useState(false);
    const phase = state?.match?.phase.kind;
    const rankingOpen = state?.rankingOpen;
    const { rotated } = usePresentation();
    const landscapeAllowed =
       phase === 'vote' || phase === 'debate' || phase === 'result' || phase === 'ready';
+
+   useEffect(() => {
+      if (!startupReady || !layoutReady) return;
+      let active = true;
+      const frame = requestAnimationFrame(() => {
+         void splashRetention.then((held) => {
+            if (active && held) hide();
+         });
+      });
+      return () => {
+         active = false;
+         cancelAnimationFrame(frame);
+      };
+   }, [layoutReady, startupReady]);
 
    useEffect(() => {
       if (Platform.OS !== 'android') return;
@@ -120,7 +151,7 @@ function GameStartup(): ReactElement {
 
    return (
       <PresentationViewport enabled={landscapeAllowed}>
-         <View style={styles.surface}>
+         <View style={styles.surface} onLayout={() => setLayoutReady(true)}>
             {!rotated ? <GameBackdrop /> : null}
             <SafeAreaView
                style={styles.content}
@@ -134,7 +165,12 @@ function GameStartup(): ReactElement {
                         El guardado local no está disponible. Puedes seguir jugando.
                      </ThemeText>
                   ) : null}
-                  {state && !fontsPending ? (
+                  {assetError ? (
+                     <ThemeText accessibilityRole="alert" style={styles.notice}>
+                        Algunas imágenes no están disponibles. Puedes seguir jugando.
+                     </ThemeText>
+                  ) : null}
+                  {state && startupReady ? (
                      <GameScreen state={state} dispatch={dispatch} save={save} />
                   ) : (
                      <LoadingScreen />
