@@ -14,7 +14,6 @@ import { size, typeSize } from '../theme/tokens';
 import { Action, IconAction, layout, Page } from '../ui/components';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, PlusIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
-import { PresentationControls, usePresentation } from '../ui/Presentation';
 import { QuitButton } from './RoundControls';
 import { PackageEditorScreen } from './PackageEditorScreen';
 
@@ -36,7 +35,6 @@ export function PackageSelectionScreen({
    onBack: () => void;
 }): ReactElement {
    const [selected, setSelected] = useState(data.setup.packageIds);
-   const { rotated } = usePresentation();
    const [creating, setCreating] = useState(false);
    useEffect(() => {
       if (!creating) return;
@@ -61,7 +59,6 @@ export function PackageSelectionScreen({
       );
    return (
       <Page
-         maxWidth={rotated ? 960 : 440}
          footer={
             <Action
                label="Guardar paquetes"
@@ -77,7 +74,6 @@ export function PackageSelectionScreen({
       >
          <View style={[styles.header, styles.publicHeader]}>
             <IconAction icon={ArrowLeftIcon} label="Volver" onPress={onBack} />
-            <PresentationControls />
          </View>
          <Text accessibilityRole="header" face="sans800" style={styles.title}>
             Paquetes de palabras
@@ -111,10 +107,8 @@ export function RoundPackagesScreen({
    dispatch: (action: GameAction) => void;
 }): ReactElement {
    const [selected, setSelected] = useState(round.packageIds);
-   const { rotated } = usePresentation();
    return (
       <Page
-         maxWidth={rotated ? 960 : 440}
          footer={
             <Action
                label="Elegir palabra"
@@ -135,7 +129,6 @@ export function RoundPackagesScreen({
       >
          <View style={[styles.header, styles.publicHeader]}>
             <QuitButton dispatch={dispatch} />
-            <PresentationControls />
          </View>
          <Text accessibilityRole="header" face="sans800" style={styles.title}>
             Elige los paquetes
@@ -172,7 +165,6 @@ function PackageChoices({
    onChange: (ids: string[]) => void;
 }): ReactElement {
    const packages = catalog.filter(({ id }) => packageIds.includes(id));
-   const { rotated } = usePresentation();
    const regularPackages = packages.filter(({ id }) => id !== FAMILY_PACKAGE_ID);
    const familyPackage = packages.find(({ id }) => id === FAMILY_PACKAGE_ID);
    return (
@@ -239,7 +231,6 @@ function PackageChoices({
                      style={[
                         layout.row,
                         styles.package,
-                        rotated && styles.horizontalPackage,
                         checked && styles.selected,
                      ]}
                   >
@@ -257,7 +248,6 @@ function PackageChoices({
 
 const styles = StyleSheet.create({
    publicHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-   horizontalPackage: { flexBasis: '30%' },
    familyCard: {
       padding: space.lg,
       gap: space.sm,

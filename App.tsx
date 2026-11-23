@@ -41,7 +41,13 @@ type ScreenProps = {
 function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
    const { data, match, rankingOpen } = state;
    if (rankingOpen) {
-      return <RankingScreen data={data} dispatch={dispatch} />;
+      return (
+         <RankingScreen
+            data={data}
+            dispatch={dispatch}
+            allowRotation={match?.phase.kind === 'result'}
+         />
+      );
    }
    if (!match) return <SetupScreen data={data} dispatch={dispatch} save={save} />;
 
@@ -90,18 +96,8 @@ function GameStartup(): ReactElement {
    const phase = state?.match?.phase.kind;
    const rankingOpen = state?.rankingOpen;
    const { rotated } = usePresentation();
-   const currentPhase = state?.match?.phase;
-   const orientationScope = quitOpen
-      ? 'quit'
-      : rankingOpen
-        ? 'ranking'
-        : currentPhase?.kind === 'debate'
-          ? currentPhase.pending
-             ? 'expulsion-result'
-             : currentPhase.pausedAt !== null
-               ? 'expulsion-selection'
-               : 'debate'
-          : (phase ?? 'setup');
+   const landscapeAllowed =
+      phase === 'vote' || phase === 'debate' || phase === 'result' || phase === 'ready';
 
    useEffect(() => {
       if (Platform.OS !== 'android') return;
@@ -116,39 +112,39 @@ function GameStartup(): ReactElement {
    }, [dispatch, phase, rankingOpen]);
 
    return (
-      <PresentationViewport
-         enabled={!phase || phase === 'packages' || phase === 'vote' || phase === 'debate'}
-         scope={orientationScope}
-      >
-         <SafeAreaView
-            style={styles.surface}
-            edges={rotated ? ['left', 'right', 'bottom'] : phase === 'reveal' ? [] : undefined}
-         >
-            <StatusBar barStyle="light-content" hidden={rotated} />
-            <View style={styles.content}>
-               <GameBackdrop />
-               {storageError ? (
-                  <ThemeText accessibilityRole="alert" style={styles.notice}>
-                     El guardado local no está disponible. Puedes seguir jugando.
-                  </ThemeText>
-               ) : null}
-               {state && !fontsPending ? (
-                  <GameScreen state={state} dispatch={dispatch} save={save} />
-               ) : (
-                  <LoadingScreen />
-               )}
-               {quitOpen ? (
-                  <QuitConfirmation
-                     bottom={phase === 'reveal'}
-                     onClose={() => setQuitOpen(false)}
-                     onConfirm={() => {
-                        setQuitOpen(false);
-                        dispatch({ type: 'quit' });
-                     }}
-                  />
-               ) : null}
-            </View>
-         </SafeAreaView>
+      <PresentationViewport enabled={landscapeAllowed}>
+         <View style={styles.surface}>
+            {!rotated ? <GameBackdrop /> : null}
+            <SafeAreaView
+               style={styles.content}
+               edges={rotated ? ['left', 'right', 'bottom'] : phase === 'reveal' ? [] : undefined}
+            >
+               <StatusBar barStyle="light-content" hidden={rotated && landscapeAllowed} />
+               <View style={styles.content}>
+                  {rotated ? <GameBackdrop /> : null}
+                  {storageError ? (
+                     <ThemeText accessibilityRole="alert" style={styles.notice}>
+                        El guardado local no está disponible. Puedes seguir jugando.
+                     </ThemeText>
+                  ) : null}
+                  {state && !fontsPending ? (
+                     <GameScreen state={state} dispatch={dispatch} save={save} />
+                  ) : (
+                     <LoadingScreen />
+                  )}
+                  {quitOpen ? (
+                     <QuitConfirmation
+                        bottom={phase === 'reveal'}
+                        onClose={() => setQuitOpen(false)}
+                        onConfirm={() => {
+                           setQuitOpen(false);
+                           dispatch({ type: 'quit' });
+                        }}
+                     />
+                  ) : null}
+               </View>
+            </SafeAreaView>
+         </View>
       </PresentationViewport>
    );
 }

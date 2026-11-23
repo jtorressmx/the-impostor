@@ -19,10 +19,12 @@ import {
    UsersIcon,
 } from '../ui/icons/UiIcons';
 import { color, radius } from '../ui/theme';
+import { PresentationControls, usePresentation } from '../ui/Presentation';
 
 type Props = {
    data: GameData;
    dispatch: (action: GameAction) => void;
+   allowRotation?: boolean;
 };
 const places = [color.gold, color.silver, color.bronze];
 
@@ -31,9 +33,11 @@ const places = [color.gold, color.silver, color.bronze];
  * @param props The rankings and navigation controls.
  * @param props.data The saved settings and rankings.
  * @param props.dispatch Receives ranking and reset actions.
+ * @param props.allowRotation Whether these standings belong to the active result flow.
  * @returns The standings screen.
  */
-export function RankingScreen({ data, dispatch }: Props): ReactElement {
+export function RankingScreen({ data, dispatch, allowRotation = false }: Props): ReactElement {
+   const { rotated } = usePresentation();
    const [rulesOpen, setRulesOpen] = useState(false);
    const [confirmation, setConfirmation] = useState<'reset-ranking' | 'reset-data' | null>(null);
    const [playerId, setPlayerId] = useState<string | null>(null);
@@ -41,7 +45,7 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
    const clearingAll = confirmation === 'reset-data';
    const player = rows.find(({ id }) => id === playerId);
    return (
-      <Page maxWidth={560}>
+      <Page maxWidth={rotated ? 960 : 560}>
          <View style={[layout.spread, styles.header]}>
             <Action
                label="Volver"
@@ -49,6 +53,7 @@ export function RankingScreen({ data, dispatch }: Props): ReactElement {
                variant="quiet"
                onPress={() => dispatch({ type: 'ranking', open: false })}
             />
+            {allowRotation ? <PresentationControls /> : null}
          </View>
          <Text accessibilityRole="header" face="sans800" style={styles.title}>
             {seriesComplete(data) ? 'Resultados finales' : 'Clasificación'}

@@ -12,6 +12,7 @@ import { Action, Eyebrow, layout, Page, Panel } from '../ui/components';
 import { GameIllustration } from '../ui/GameIllustration';
 import { ArrowRightIcon, MaskIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
+import { PresentationControls, usePresentation } from '../ui/Presentation';
 
 type Props = {
    data: GameData;
@@ -65,6 +66,7 @@ function reasonText(match: Match, end: RoundEnd): string {
  * @returns The result screen.
  */
 export function ResultScreen({ data, match, end, dispatch }: Props): ReactElement {
+   const { rotated } = usePresentation();
    const { round } = match;
    const leaders = standings(data).filter(({ id }) =>
       round.players.some((player) => player.id === id)
@@ -78,62 +80,78 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
         ? 'Gana el impostor'
         : 'Ganan los impostores';
    return (
-      <Page>
-         <View style={styles.outcome}>
-            <GameIllustration source={civiliansWin ? civilWin : impostorWin} />
-            <Text accessibilityRole="header" face="sans800" style={styles.title}>
-               {title}
-            </Text>
-            <Text style={[layout.muted, styles.reason]}>{reasonText(match, end)}</Text>
+      <Page
+         maxWidth={rotated ? 960 : 440}
+         footer={
+            <Action
+               label={complete ? 'Ver resultados finales' : 'Siguiente ronda'}
+               icon={ArrowRightIcon}
+               trailing
+               variant="primary"
+               onPress={() =>
+                  dispatch(complete ? { type: 'ranking', open: true } : startRoundAction())
+               }
+            />
+         }
+      >
+         <View style={layout.spread}>
+            <PresentationControls />
          </View>
-         <View style={styles.secret}>
-            <Eyebrow>La palabra secreta es</Eyebrow>
-            <Text face="sans800" style={styles.word}>
-               {round.word}
-            </Text>
-         </View>
-         {!civiliansWin ? (
-            <Panel>
-               <Eyebrow>{impostors.length === 1 ? 'Impostor' : 'Impostores'}</Eyebrow>
-               <View style={layout.wrap}>
-                  {impostors.map(({ id, name }) => (
-                     <View key={id} style={[styles.pill, styles.impostorPill]}>
-                        <MaskIcon size={16} color={color.danger} />
-                        <Text face="sans600" style={styles.impostor}>
-                           {name}
-                        </Text>
-                     </View>
-                  ))}
-               </View>
-            </Panel>
-         ) : null}
-         {leaders.length ? (
-            <Panel>
-               <Text
-                  accessibilityRole="header"
-                  aria-level={2}
-                  face="sans800"
-                  style={styles.rankingTitle}
-               >
-                  {complete ? 'Clasificación final' : 'Clasificación'}
-               </Text>
-               {data.setup.roundLimit ? (
-                  <Text style={layout.muted}>
-                     Rondas completadas {data.completedRounds}/{data.setup.roundLimit}
+         <View style={rotated && styles.columns}>
+            <View style={rotated && styles.column}>
+               <View style={[styles.outcome, rotated && styles.compactOutcome]}>
+                  <GameIllustration
+                     source={civiliansWin ? civilWin : impostorWin}
+                     style={rotated && styles.compactArt}
+                  />
+                  <Text accessibilityRole="header" face="sans800" style={styles.title}>
+                     {title}
                   </Text>
+                  <Text style={[layout.muted, styles.reason]}>{reasonText(match, end)}</Text>
+               </View>
+               <View style={[styles.secret, rotated && styles.compactSecret]}>
+                  <Eyebrow>La palabra secreta es</Eyebrow>
+                  <Text face="sans800" style={styles.word}>
+                     {round.word}
+                  </Text>
+               </View>
+            </View>
+            <View style={[styles.resultDetails, rotated && styles.column]}>
+               {!civiliansWin ? (
+                  <Panel>
+                     <Eyebrow>{impostors.length === 1 ? 'Impostor' : 'Impostores'}</Eyebrow>
+                     <View style={layout.wrap}>
+                        {impostors.map(({ id, name }) => (
+                           <View key={id} style={[styles.pill, styles.impostorPill]}>
+                              <MaskIcon size={16} color={color.danger} />
+                              <Text face="sans600" style={styles.impostor}>
+                                 {name}
+                              </Text>
+                           </View>
+                        ))}
+                     </View>
+                  </Panel>
                ) : null}
-               <RankingSummary leaders={leaders} />
-            </Panel>
-         ) : null}
-         <Action
-            label={complete ? 'Ver resultados finales' : 'Siguiente ronda'}
-            icon={ArrowRightIcon}
-            trailing
-            variant="primary"
-            onPress={() =>
-               dispatch(complete ? { type: 'ranking', open: true } : startRoundAction())
-            }
-         />
+               {leaders.length ? (
+                  <Panel>
+                     <Text
+                        accessibilityRole="header"
+                        aria-level={2}
+                        face="sans800"
+                        style={styles.rankingTitle}
+                     >
+                        {complete ? 'Clasificación final' : 'Clasificación'}
+                     </Text>
+                     {data.setup.roundLimit ? (
+                        <Text style={layout.muted}>
+                           Rondas completadas {data.completedRounds}/{data.setup.roundLimit}
+                        </Text>
+                     ) : null}
+                     <RankingSummary leaders={leaders} />
+                  </Panel>
+               ) : null}
+            </View>
+         </View>
       </Page>
    );
 }
@@ -177,6 +195,12 @@ function RankingSummary({ leaders }: { leaders: Standing[] }): ReactElement {
 }
 
 const styles = StyleSheet.create({
+   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg },
+   column: { flex: 1, minWidth: 0 },
+   resultDetails: { gap: space.md },
+   compactOutcome: { paddingVertical: 0, marginTop: 0 },
+   compactArt: { height: size.swatch * 2 },
+   compactSecret: { paddingVertical: space.sm },
    rankingTitle: { fontSize: typeSize.section },
    tableHeader: {
       paddingVertical: space.sm,

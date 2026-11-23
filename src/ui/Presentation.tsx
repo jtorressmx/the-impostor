@@ -62,31 +62,25 @@ export function usePresentation(): PresentationState {
  * Applies native orientation locks without transforming or enlarging the app view.
  * @param props The screen eligibility and application surface.
  * @param props.enabled Whether the current screen supports landscape presentation.
- * @param props.scope The screen identity whose orientation preference is active.
  * @param props.children The actual device-sized app surface.
  * @returns The unchanged application viewport.
  */
 export function PresentationViewport({
    enabled,
-   scope,
    children,
 }: {
    enabled: boolean;
-   scope: string;
    children: ReactNode;
 }): ReactElement {
    const { requestedLandscape, setRequestedLandscape, setError } = usePresentation();
    const pending = useRef(Promise.resolve());
-   const previousScope = useRef(scope);
    useEffect(() => {
-      const changedScreen = previousScope.current !== scope;
-      previousScope.current = scope;
-      if (changedScreen || !enabled) setRequestedLandscape(false);
+      if (!enabled) setRequestedLandscape(false);
       if (Platform.OS === 'web') return;
       let active = true;
       const target =
-         enabled && !changedScreen && requestedLandscape
-            ? OrientationLock.LANDSCAPE_LEFT
+         enabled && requestedLandscape
+            ? OrientationLock.LANDSCAPE_RIGHT
             : OrientationLock.PORTRAIT_UP;
       pending.current = pending.current.then(async () => {
          try {
@@ -102,7 +96,7 @@ export function PresentationViewport({
       return () => {
          active = false;
       };
-   }, [enabled, scope, requestedLandscape, setError, setRequestedLandscape]);
+   }, [enabled, requestedLandscape, setError, setRequestedLandscape]);
    return <View style={styles.fill}>{children}</View>;
 }
 
