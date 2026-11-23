@@ -21,24 +21,51 @@ import { color, space } from './theme';
  * @param props The illustration and its available space.
  * @param props.source The bundled image to render.
  * @param props.style Optional overrides for the image dimensions.
+ * @param props.fadeBottom Whether to blend the lower edge into the game background.
  * @returns The native image.
  */
 export function GameIllustration({
    source,
    style,
+   fadeBottom = false,
 }: {
    source: ImageSourcePropType;
    style?: StyleProp<ImageStyle>;
+   fadeBottom?: boolean;
 }): ReactElement {
-   return (
+   const fade = 'illustration-fade-' + useId().replace(/[^a-z0-9-]/gi, '');
+   const dimensions = StyleSheet.flatten([styles.illustration, style]) ?? styles.illustration;
+   const illustration = (
       <Image
          source={source}
          resizeMode="contain"
          fadeDuration={0}
          accessible={false}
          aria-hidden
-         style={[styles.illustration, style]}
+         style={fadeBottom ? styles.fadedImage : [styles.illustration, style]}
       />
+   );
+   if (!fadeBottom) return illustration;
+   return (
+      <View
+         style={{
+            width: dimensions.width,
+            height: dimensions.height,
+            maxWidth: dimensions.maxWidth,
+            alignSelf: dimensions.alignSelf,
+         }}
+      >
+         {illustration}
+         <Svg pointerEvents="none" style={styles.coverFade} width="100%" height="40%" aria-hidden>
+            <Defs>
+               <LinearGradient id={fade} x2="0%" y2="100%">
+                  <Stop offset="0%" stopColor={color.background} stopOpacity={0} />
+                  <Stop offset="100%" stopColor={color.background} />
+               </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill={`url(#${fade})`} />
+         </Svg>
+      </View>
    );
 }
 
@@ -87,6 +114,7 @@ export function GameCover({ artHeight = 240 }: { artHeight?: number }): ReactEle
 }
 
 const styles = StyleSheet.create({
+   fadedImage: { width: '100%', height: '100%' },
    illustration: { alignSelf: 'center', width: '100%', height: 216, maxWidth: 360 },
    cover: { alignSelf: 'center', alignItems: 'center', width: '100%' },
    coverFade: { position: 'absolute', bottom: 0 },

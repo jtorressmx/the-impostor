@@ -68,6 +68,7 @@ function reasonText(match: Match, end: RoundEnd): string {
 export function ResultScreen({ data, match, end, dispatch }: Props): ReactElement {
    const { rotated } = usePresentation();
    const { round } = match;
+   const RankingPanel = rotated ? View : Panel;
    const leaders = standings(data).filter(({ id }) =>
       round.players.some((player) => player.id === id)
    );
@@ -88,13 +89,14 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
                icon={ArrowRightIcon}
                trailing
                variant="primary"
+               style={rotated && styles.horizontalAction}
                onPress={() =>
                   dispatch(complete ? { type: 'ranking', open: true } : startRoundAction())
                }
             />
          }
       >
-         <View style={layout.spread}>
+         <View style={[layout.spread, rotated && styles.horizontalHeader]}>
             <PresentationControls />
          </View>
          <View style={rotated && styles.columns}>
@@ -102,12 +104,21 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
                <View style={[styles.outcome, rotated && styles.compactOutcome]}>
                   <GameIllustration
                      source={civiliansWin ? civilWin : impostorWin}
+                     fadeBottom
                      style={rotated && styles.compactArt}
                   />
-                  <Text accessibilityRole="header" face="sans800" style={styles.title}>
-                     {title}
-                  </Text>
-                  <Text style={[layout.muted, styles.reason]}>{reasonText(match, end)}</Text>
+                  <View style={styles.outcomeText}>
+                     <Text
+                        accessibilityRole="header"
+                        face="sans800"
+                        style={[styles.title, rotated && styles.compactTitle]}
+                     >
+                        {title}
+                     </Text>
+                     <Text style={[layout.muted, styles.reason, rotated && styles.compactReason]}>
+                        {reasonText(match, end)}
+                     </Text>
+                  </View>
                </View>
                <View style={[styles.secret, rotated && styles.compactSecret]}>
                   <Eyebrow>La palabra secreta es</Eyebrow>
@@ -115,10 +126,8 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
                      {round.word}
                   </Text>
                </View>
-            </View>
-            <View style={[styles.resultDetails, rotated && styles.column]}>
                {!civiliansWin ? (
-                  <Panel>
+                  <View style={styles.detailSection}>
                      <Eyebrow>{impostors.length === 1 ? 'Impostor' : 'Impostores'}</Eyebrow>
                      <View style={layout.wrap}>
                         {impostors.map(({ id, name }) => (
@@ -130,10 +139,18 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
                            </View>
                         ))}
                      </View>
-                  </Panel>
+                  </View>
                ) : null}
+            </View>
+            <View
+               style={[
+                  styles.resultDetails,
+                  rotated && styles.column,
+                  !rotated && !civiliansWin && styles.rankingSeparation,
+               ]}
+            >
                {leaders.length ? (
-                  <Panel>
+                  <RankingPanel>
                      <Text
                         accessibilityRole="header"
                         aria-level={2}
@@ -147,8 +164,8 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
                            Rondas completadas {data.completedRounds}/{data.setup.roundLimit}
                         </Text>
                      ) : null}
-                     <RankingSummary leaders={leaders} />
-                  </Panel>
+                     <RankingSummary leaders={leaders} compact={rotated} />
+                  </RankingPanel>
                ) : null}
             </View>
          </View>
@@ -162,12 +179,19 @@ const medals = [color.gold, color.silver, color.bronze];
  * Displays the round participants ordered by accumulated points.
  * @param props The current standings.
  * @param props.leaders The round participants in ranking order.
+ * @param props.compact Whether to use shorter rows for landscape.
  * @returns The position, player and total points table.
  */
-function RankingSummary({ leaders }: { leaders: Standing[] }): ReactElement {
+function RankingSummary({
+   leaders,
+   compact = false,
+}: {
+   leaders: Standing[];
+   compact?: boolean;
+}): ReactElement {
    return (
       <View>
-         <View style={[layout.row, styles.tableHeader]}>
+         <View style={[layout.row, styles.tableHeader, compact && styles.compactTableHeader]}>
             <Text style={[styles.columnLabel, styles.place]}>#</Text>
             <Text style={[styles.columnLabel, layout.fill]}>Jugador</Text>
             <Text style={[styles.columnLabel, styles.points]}>Puntos</Text>
@@ -175,7 +199,12 @@ function RankingSummary({ leaders }: { leaders: Standing[] }): ReactElement {
          {leaders.map(({ id, name, points }, index) => (
             <View
                key={id}
-               style={[layout.row, styles.rankingRow, index > 0 && styles.rowDivider]}
+               style={[
+                  layout.row,
+                  styles.rankingRow,
+                  compact && styles.compactRankingRow,
+                  index > 0 && styles.rowDivider,
+               ]}
                accessible
                accessibilityLabel={`Puesto ${index + 1}, ${name}, ${points} puntos`}
             >
@@ -195,11 +224,27 @@ function RankingSummary({ leaders }: { leaders: Standing[] }): ReactElement {
 }
 
 const styles = StyleSheet.create({
-   columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space.lg },
+   horizontalHeader: { justifyContent: 'flex-end', minHeight: size.button },
+   horizontalAction: { alignSelf: 'flex-end', width: '48%' },
+   outcomeText: { flexShrink: 1, gap: space.sm, alignItems: 'center' },
+   compactTitle: { fontSize: typeSize.section, lineHeight: size.chip, letterSpacing: 0 },
+   compactReason: { fontSize: typeSize.caption },
+   compactTableHeader: { paddingVertical: space.xs },
+   compactRankingRow: { minHeight: size.chip, paddingVertical: space.xs },
+   detailSection: { gap: space.sm },
+   columns: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: color.border,
+      paddingTop: space.md,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: space.lg,
+   },
    column: { flex: 1, minWidth: 0 },
    resultDetails: { gap: space.md },
-   compactOutcome: { paddingVertical: 0, marginTop: 0 },
-   compactArt: { height: size.swatch * 2 },
+   rankingSeparation: { marginTop: space.xl },
+   compactOutcome: { flexDirection: 'row', paddingVertical: 0, marginTop: 0 },
+   compactArt: { height: size.swatch + size.chip, width: size.swatch + size.chip },
    compactSecret: { paddingVertical: space.sm },
    rankingTitle: { fontSize: typeSize.section },
    tableHeader: {
