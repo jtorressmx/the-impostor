@@ -254,7 +254,8 @@ function play(state: GameState, action: MatchAction): GameState {
          if (
             phase.kind !== 'debate' ||
             phase.pausedAt !== null ||
-            (round.seconds > 0 && action.now < deadline(round, phase))
+            round.seconds === 0 ||
+            action.now < deadline(round, phase)
          )
             return state;
          return {

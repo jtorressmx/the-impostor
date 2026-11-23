@@ -49,7 +49,7 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    const starter =
       remaining.players.find(({ id }) => id === round.starterId) ?? remaining.players[0];
    const revealed = round.players.find(({ id }) => id === phase.pending);
-   const voteOpen = !clock.limited || clock.timeUp;
+   const voteOpen = clock.limited && clock.timeUp;
    const choosingExpulsion = phase.pausedAt !== null && !phase.pending;
    useEffect(() => {
       if (clock.timeUp && phase.pausedAt === null) dispatch({ type: 'vote', now: Date.now() });
