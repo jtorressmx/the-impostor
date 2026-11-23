@@ -28,7 +28,6 @@ import {
    ArrowRightIcon,
    BulbIcon,
    CheckIcon,
-   ClockIcon,
    HelpIcon,
    MinusIcon,
    PencilIcon,
@@ -41,7 +40,7 @@ import { PackageSelectionScreen } from './PackageScreens';
 
 type Props = { data: GameData; dispatch: (action: GameAction) => void };
 type SubpageProps = Props & { onBack: () => void };
-type Step = 'setup' | 'players' | 'time' | 'rounds' | 'packages';
+type Step = 'setup' | 'players' | 'time' | 'vote-time' | 'rounds' | 'packages';
 const appCredit = `Versión ${version} · Por ${author}`;
 const roundOptions = Array.from({ length: MAX_ROUNDS + 1 }, (_, limit) => ({
    value: limit,
@@ -204,6 +203,21 @@ export function SetupScreen({
       );
    if (step === 'time')
       return <DebateTimePage data={data} dispatch={dispatch} onBack={() => setStep('setup')} />;
+   if (step === 'vote-time')
+      return (
+         <SetupOptionsPage
+            title="Tiempo de votación"
+            options={[
+               { value: 0, label: 'Desactivado' },
+               ...[30, 60, 90, 120].map((value) => ({ value, label: `${value} s` })),
+            ]}
+            value={setup.voteSeconds}
+            inputLabel="Segundos de votación"
+            onCustomSelect={(voteSeconds) => dispatch({ type: 'setup', patch: { voteSeconds } })}
+            onSelect={(voteSeconds) => dispatch({ type: 'setup', patch: { voteSeconds } })}
+            onBack={() => setStep('setup')}
+         />
+      );
    if (step === 'rounds')
       return (
          <SetupOptionsPage
@@ -338,13 +352,6 @@ export function SetupScreen({
                      dispatch({ type: 'setup', patch: { impostorGuess } })
                   }
                />
-               <SetupToggle
-                  icon={ClockIcon}
-                  title="Votación de un minuto"
-                  description="Si no se confirma una expulsión en un minuto, comienza otro turno de debate con la misma palabra."
-                  checked={setup.timedVote}
-                  onChange={(timedVote) => dispatch({ type: 'setup', patch: { timedVote } })}
-               />
             </View>
             <View style={styles.settings}>
                <SetupLink
@@ -352,6 +359,12 @@ export function SetupScreen({
                   value={duration}
                   detail={setup.seconds === null ? 'Recomendado' : undefined}
                   onPress={() => setStep('time')}
+               />
+               <SetupLink
+                  title="Tiempo de votación"
+                  value={setup.voteSeconds > 0 ? `${setup.voteSeconds} s` : 'Desactivado'}
+                  divided
+                  onPress={() => setStep('vote-time')}
                />
                <SetupLink title="Rondas" value={rounds} divided onPress={() => setStep('rounds')} />
             </View>
@@ -644,9 +657,11 @@ function SetupOptionsPage<Value extends number | null>({
                />
             </View>
             <Text style={layout.muted}>
-               {title === 'Rondas'
-                  ? `Escribe entre 1 y ${max} rondas o elige «Sin límite» arriba.`
-                  : 'Escribe los minutos enteros o elige «Sin límite» arriba.'}
+               {title === 'Tiempo de votación'
+                  ? 'Sin una expulsión confirmada, vuelven a dar palabras al terminar el tiempo.'
+                  : title === 'Rondas'
+                    ? `Escribe entre 1 y ${max} rondas o elige «Sin límite» arriba.`
+                    : 'Escribe los minutos enteros o elige «Sin límite» arriba.'}
             </Text>
             {draft && !valid ? (
                <Text accessibilityRole="alert" style={layout.error}>

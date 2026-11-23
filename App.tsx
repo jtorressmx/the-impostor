@@ -66,7 +66,14 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
       case 'ready': {
          const remaining = round.players.filter(({ id }) => !match.expelled.includes(id));
          const starter = remaining.find(({ id }) => id === round.starterId) ?? remaining[0];
-         return <DebateCountdown name={starter.name} until={phase.until} dispatch={dispatch} />;
+         return (
+            <DebateCountdown
+               name={starter.name}
+               until={phase.until}
+               dispatch={dispatch}
+               wordRound={phase.reason === 'vote-timeout'}
+            />
+         );
       }
       case 'debate':
          return <DebateScreen match={match} phase={phase} dispatch={dispatch} />;

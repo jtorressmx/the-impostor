@@ -27,7 +27,7 @@ function defaultSetup(): Setup {
       roundLimit: 5,
       impostorHint: false,
       impostorGuess: true,
-      timedVote: false,
+      voteSeconds: 0,
       packageIds: CATEGORIES.filter(({ id }) => id !== FAMILY_PACKAGE_ID).map(({ id }) => id),
    };
 }
@@ -124,7 +124,15 @@ function readSetup(
             ? value.seconds
             : fallback.seconds,
       impostorHint: value.impostorHint === true,
-      timedVote: value.timedVote === true,
+      voteSeconds:
+         typeof value.voteSeconds === 'number' &&
+         Number.isSafeInteger(value.voteSeconds) &&
+         value.voteSeconds >= 0 &&
+         value.voteSeconds <= Number.MAX_SAFE_INTEGER / 1000
+            ? value.voteSeconds
+            : value.timedVote === true
+              ? 60
+              : 0,
       impostorGuess:
          typeof value.impostorGuess === 'boolean' ? value.impostorGuess : fallback.impostorGuess,
       packageIds: Array.isArray(value.packageIds)

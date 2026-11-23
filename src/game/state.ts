@@ -13,7 +13,6 @@ import {
    MAX_NAME,
    MAX_PLAYERS,
    MIN_PLAYERS,
-   VOTE_SECONDS,
    recordRound,
    scoreRound,
    seriesComplete,
@@ -39,7 +38,7 @@ export type GameAction =
    | { type: 'next-role'; now: number }
    | { type: 'begin-debate'; now: number }
    | { type: 'pause-debate' | 'resume-debate'; now: number }
-   | { type: 'expel'; id: string }
+   | { type: 'expel'; id: string; now: number }
    | { type: 'resolve-expulsion'; guessed: boolean; now: number }
    | { type: 'vote'; now: number }
    | { type: 'confirm-vote'; ids: string[]; now: number }
@@ -158,7 +157,7 @@ function play(state: GameState, action: MatchAction): GameState {
                seconds: round.seconds,
                impostorHint: round.impostorHint,
                impostorGuess: round.impostorGuess,
-               timedVote: round.timedVote,
+               voteSeconds: round.voteSeconds,
                packageIds: action.packageIds,
             },
          };
@@ -203,8 +202,21 @@ function play(state: GameState, action: MatchAction): GameState {
       case 'begin-debate': {
          if (phase.kind !== 'ready' || action.now < phase.until) return state;
          const debate: Debate = phase.resume
-            ? resumeDebate(phase.resume, action.now)
-            : { kind: 'debate', startedAt: action.now, pausedAt: null, pending: null };
+            ? {
+                 ...resumeDebate(phase.resume, action.now),
+                 extraWordRound: phase.reason === 'vote-timeout' || phase.resume.extraWordRound,
+                 overtime:
+                    phase.resume.overtime ||
+                    (round.seconds > 0 &&
+                       deadline(round, phase.resume) <= (phase.resume.pausedAt ?? action.now)),
+              }
+            : {
+                 kind: 'debate',
+                 startedAt: action.now,
+                 pausedAt: null,
+                 pending: null,
+                 extraWordRound: phase.reason === 'vote-timeout',
+              };
          return { ...state, match: { ...match, phase: debate } };
       }
       case 'pause-debate':
@@ -223,6 +235,7 @@ function play(state: GameState, action: MatchAction): GameState {
             phase.kind !== 'debate' ||
             phase.pausedAt === null ||
             phase.pending ||
+            (round.voteSeconds > 0 && action.now >= phase.pausedAt + round.voteSeconds * 1000) ||
             !matchStatus(match).players.some(({ id }) => id === action.id)
          )
             return state;
@@ -264,20 +277,36 @@ function play(state: GameState, action: MatchAction): GameState {
                ...match,
                phase: {
                   kind: 'vote',
-                  until: round.timedVote ? action.now + VOTE_SECONDS * 1000 : null,
+                  until: round.voteSeconds > 0 ? action.now + round.voteSeconds * 1000 : null,
+                  resume: { ...phase, pausedAt: action.now },
                },
             },
          };
-      case 'vote-timeout':
-         if (phase.kind !== 'vote' || phase.until === null || action.now < phase.until)
-            return state;
+      case 'vote-timeout': {
+         const until =
+            phase.kind === 'vote'
+               ? phase.until
+               : phase.kind === 'debate' &&
+                   phase.pausedAt !== null &&
+                   !phase.pending &&
+                   round.voteSeconds > 0
+                 ? phase.pausedAt + round.voteSeconds * 1000
+                 : null;
+         if (until === null || action.now < until) return state;
          return {
             ...state,
             match: {
                ...match,
-               phase: { kind: 'debate', startedAt: action.now, pausedAt: null, pending: null },
+               phase: {
+                  kind: 'ready',
+                  until: action.now + COUNTDOWN_SECONDS * 1000,
+                  resume:
+                     phase.kind === 'vote' ? phase.resume : phase.kind === 'debate' ? phase : null,
+                  reason: 'vote-timeout',
+               },
             },
          };
+      }
       case 'confirm-vote': {
          const remaining = matchStatus(match);
          if (

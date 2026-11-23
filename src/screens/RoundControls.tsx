@@ -316,22 +316,31 @@ export function useCountdown(until: number): number {
  * @param props.name The player who starts.
  * @param props.until The end time in milliseconds.
  * @param props.dispatch Receives the transition into the debate.
+ * @param props.wordRound Whether voting ended without an expulsion.
  * @returns The preparation countdown.
  */
 export function DebateCountdown({
    name,
    until,
    dispatch,
+   wordRound = false,
 }: {
    name: string;
    until: number;
    dispatch: (action: GameAction) => void;
+   wordRound?: boolean;
 }): ReactElement {
    const seconds = useCountdown(until);
    useEffect(() => {
       if (seconds === 0) dispatch({ type: 'begin-debate', now: Date.now() });
    }, [dispatch, seconds]);
-   return <CountdownFace label="Empieza" name={name} seconds={seconds} />;
+   return (
+      <CountdownFace
+         label={wordRound ? 'Den una pista más por persona' : 'Empieza'}
+         name={wordRound ? 'Otra ronda de palabras' : name}
+         seconds={seconds}
+      />
+   );
 }
 
 /**

@@ -14,6 +14,7 @@ import { ArrowRightIcon, ArrowLeftIcon, BulbIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
 import { GuessScreen, PlayerChoice, QuitButton, ResultCountdown } from './RoundControls';
+import { VoteTimer } from './VoteTimer';
 
 const ring = 124;
 const circumference = 2 * Math.PI * ring;
@@ -52,8 +53,9 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    const voteOpen = clock.limited && clock.timeUp;
    const choosingExpulsion = phase.pausedAt !== null && !phase.pending;
    useEffect(() => {
-      if (clock.timeUp && phase.pausedAt === null) dispatch({ type: 'vote', now: Date.now() });
-   }, [clock.timeUp, dispatch, phase.pausedAt]);
+      if (clock.timeUp && phase.pausedAt === null && !phase.overtime)
+         dispatch({ type: 'vote', now: Date.now() });
+   }, [clock.timeUp, dispatch, phase.pausedAt, phase.overtime]);
    useEffect(() => {
       if (Platform.OS !== 'android' || (phase.pausedAt === null && !guessOpen)) return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -68,8 +70,14 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
          <ExpulsionPicker
             players={remaining.players}
             expelled={expelled}
+            until={
+               round.voteSeconds > 0 && phase.pausedAt !== null
+                  ? phase.pausedAt + round.voteSeconds * 1000
+                  : null
+            }
+            onTimeout={() => dispatch({ type: 'vote-timeout', now: Date.now() })}
             onClose={() => dispatch({ type: 'resume-debate', now: Date.now() })}
-            onConfirm={(id) => dispatch({ type: 'expel', id })}
+            onConfirm={(id) => dispatch({ type: 'expel', id, now: Date.now() })}
          />
       );
    }
@@ -108,7 +116,14 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
          </View>
          <View style={[styles.debateBody, rotated && styles.horizontalBody]}>
             <View style={[styles.timing, rotated && styles.horizontalTiming]}>
-               {starter && expelled.length === 0 ? (
+               {phase.extraWordRound ? (
+                  <View style={styles.starter}>
+                     <Text face="sans700" style={styles.wordRoundTitle}>
+                        Otra ronda de palabras
+                     </Text>
+                     <Text style={styles.timerMuted}>Den una pista más por persona.</Text>
+                  </View>
+               ) : starter && expelled.length === 0 ? (
                   <View style={styles.starter}>
                      <Text style={styles.timerMuted}>Empieza</Text>
                      <Text
@@ -197,7 +212,7 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                ) : null}
                {!clock.timeUp ? (
                   <Action
-                     label="Expulsar a alguien"
+                     label="Votación"
                      variant="primary"
                      onPress={() => dispatch({ type: 'pause-debate', now: Date.now() })}
                   />
@@ -220,6 +235,8 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
  * @param props The roster and available actions.
  * @param props.players All players who started the round.
  * @param props.expelled The players who are already out.
+ * @param props.until The optional voting deadline.
+ * @param props.onTimeout Starts a new word round when the vote expires.
  * @param props.onClose Returns to the debate.
  * @param props.onConfirm Receives the player to expel.
  * @returns The full-screen expulsion picker.
@@ -227,11 +244,15 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
 function ExpulsionPicker({
    players,
    expelled,
+   until,
+   onTimeout,
    onClose,
    onConfirm,
 }: {
    players: Player[];
    expelled: readonly string[];
+   until: number | null;
+   onTimeout: () => void;
    onClose: () => void;
    onConfirm: (id: string) => void;
 }): ReactElement {
@@ -263,10 +284,11 @@ function ExpulsionPicker({
          <View style={styles.pickerHeader}>
             <IconAction icon={ArrowLeftIcon} label="Volver al debate" onPress={onClose} />
             <Text accessibilityRole="header" face="sans800" style={styles.pickerTitle}>
-               Expulsar a alguien
+               Votación
             </Text>
             <PresentationControls />
          </View>
+         <VoteTimer until={until} onTimeout={onTimeout} />
          <PlayerChoice
             players={players}
             selected={selected}
@@ -357,6 +379,7 @@ function ExpulsionResult({
 }
 
 const styles = StyleSheet.create({
+   wordRoundTitle: { fontSize: typeSize.section, textAlign: 'center' },
    pickerFooter: { flexDirection: 'row' },
    horizontalExpulsion: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm },
    compactExpulsionArt: { width: '40%', height: size.swatch * 3 },

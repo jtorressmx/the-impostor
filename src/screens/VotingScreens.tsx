@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { formatTime, matchStatus } from '../game/rules';
+import { matchStatus } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { Match } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
@@ -9,7 +9,8 @@ import { size, typeSize } from '../theme/tokens';
 import { Action, layout, Page } from '../ui/components';
 import { color, space } from '../ui/theme';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
-import { PlayerChoice, QuitButton, useCountdown } from './RoundControls';
+import { PlayerChoice, QuitButton } from './RoundControls';
+import { VoteTimer } from './VoteTimer';
 
 type VoteProps = { match: Match; dispatch: (action: GameAction) => void };
 
@@ -28,10 +29,6 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
    const chosen = players.filter(({ id }) => selected.includes(id));
    const complete = chosen.length === required;
    const until = match.phase.kind === 'vote' ? match.phase.until : null;
-   const seconds = useCountdown(until ?? 0);
-   useEffect(() => {
-      if (until !== null && seconds === 0) dispatch({ type: 'vote-timeout', now: Date.now() });
-   }, [dispatch, seconds, until]);
    return (
       <Page
          maxWidth={rotated ? 960 : 440}
@@ -67,7 +64,7 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
                face="sans800"
                style={[styles.voteTitle, rotated && styles.compactTitle]}
             >
-               Votación final
+               {until !== null ? 'Votación' : 'Votación final'}
             </Text>
             <Text face="sans600" style={styles.question}>
                {required === 1 ? '¿Quién es el impostor?' : `Elijan a los ${required} sospechosos`}
@@ -77,12 +74,11 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
                   Selecciona {chosen.length} de {required}
                </Text>
             ) : null}
-            {until !== null ? (
-               <Text accessibilityRole="timer" face="mono600" style={styles.voteTimer}>
-                  {formatTime(seconds)}
-               </Text>
-            ) : null}
          </View>
+         <VoteTimer
+            until={until}
+            onTimeout={() => dispatch({ type: 'vote-timeout', now: Date.now() })}
+         />
          <PlayerChoice
             players={players}
             selected={required === 1 ? (selected[0] ?? null) : selected}
@@ -104,7 +100,6 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
 }
 
 const styles = StyleSheet.create({
-   voteTimer: { fontSize: typeSize.section, color: color.text },
    compactHeader: { height: size.button },
    compactTitle: { fontSize: typeSize.section, lineHeight: size.chip, letterSpacing: 0 },
    horizontalIntro: {

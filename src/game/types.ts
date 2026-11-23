@@ -8,7 +8,7 @@ export type Setup = {
    roundLimit: number;
    impostorHint: boolean;
    impostorGuess: boolean;
-   timedVote: boolean;
+   voteSeconds: number;
    packageIds: string[];
 };
 
@@ -39,7 +39,7 @@ export type Round = {
    seconds: number;
    impostorHint: boolean;
    impostorGuess: boolean;
-   timedVote: boolean;
+   voteSeconds: number;
    packageIds: string[];
 };
 
@@ -54,13 +54,15 @@ export type Debate = {
    startedAt: number;
    pausedAt: number | null;
    pending: string | null;
+   extraWordRound?: boolean;
+   overtime?: boolean;
 };
 export type RoundPhase =
    | { kind: 'packages' }
    | { kind: 'reveal'; index: number; visible: boolean; seen: boolean }
-   | { kind: 'ready'; until: number; resume: Debate | null }
+   | { kind: 'ready'; until: number; resume: Debate | null; reason?: 'vote-timeout' }
    | Debate
-   | { kind: 'vote'; until: number | null }
+   | { kind: 'vote'; until: number | null; resume: Debate }
    | { kind: 'result'; end: RoundEnd };
 export type Match = { round: Round; expelled: string[]; phase: RoundPhase };
 
