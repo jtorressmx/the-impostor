@@ -443,16 +443,28 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
             if (match || setupProblem(data)) return state;
             return reduceGame(resetSeries(data), action);
          }
-         if (setupProblem(data)) return match ? { ...state, match: null } : state;
+         const continuing = match?.phase.kind === 'result';
+         const configuration = continuing
+            ? { ...data, setup: { ...setup, packageIds: match.round.packageIds } }
+            : data;
+         if (setupProblem(configuration)) return match ? { ...state, match: null } : state;
          const roundNumber = state.roundNumber + 1;
-         const { round } = dealRound(data, state.usedWords, roundNumber, action.seed);
+         const { round, usedWords } = dealRound(
+            configuration,
+            state.usedWords,
+            roundNumber,
+            action.seed
+         );
          return {
             ...state,
             roundNumber,
+            usedWords: continuing ? usedWords : state.usedWords,
             match: {
                round,
                expelled: [],
-               phase: { kind: 'packages' },
+               phase: continuing
+                  ? { kind: 'reveal', index: 0, visible: false, seen: false }
+                  : { kind: 'packages' },
             },
          };
       }
