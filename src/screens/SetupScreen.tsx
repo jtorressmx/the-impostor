@@ -503,7 +503,7 @@ function PlayersPage({
  * @returns A concise label for the duration.
  */
 function debateTimeLabel(seconds: number): string {
-   return seconds ? seconds / 60 + ' min' : 'Sin límite';
+   return seconds / 60 + ' min';
 }
 
 /**
@@ -528,7 +528,6 @@ function DebateTimePage({ data, dispatch, onBack }: SubpageProps): ReactElement 
                value: minutes * 60,
                label: debateTimeLabel(minutes * 60),
             })),
-            { value: 0, label: 'Sin límite' },
          ]}
          value={data.setup.seconds}
          inputLabel="Minutos de debate"
@@ -661,7 +660,7 @@ function SetupOptionsPage<Value extends number | null>({
                   ? 'Sin una expulsión confirmada, vuelven a dar palabras al terminar el tiempo.'
                   : title === 'Rondas'
                     ? `Escribe entre 1 y ${max} rondas o elige «Sin límite» arriba.`
-                    : 'Escribe los minutos enteros o elige «Sin límite» arriba.'}
+                    : 'Escribe la duración en minutos.'}
             </Text>
             {draft && !valid ? (
                <Text accessibilityRole="alert" style={layout.error}>

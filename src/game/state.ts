@@ -396,6 +396,12 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
                setup: {
                   ...setup,
                   ...action.patch,
+                  seconds:
+                     action.patch.seconds === 0
+                        ? null
+                        : action.patch.seconds === undefined
+                          ? setup.seconds
+                          : action.patch.seconds,
                   packageIds: normalizePackageSelection(
                      action.patch.packageIds ?? setup.packageIds
                   ),

@@ -119,7 +119,7 @@ function readSetup(
       seconds:
          typeof value.seconds === 'number' &&
          Number.isSafeInteger(value.seconds) &&
-         value.seconds >= 0 &&
+         value.seconds > 0 &&
          value.seconds <= Number.MAX_SAFE_INTEGER / 1000
             ? value.seconds
             : fallback.seconds,

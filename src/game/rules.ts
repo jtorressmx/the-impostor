@@ -14,7 +14,7 @@ import type {
 export const MIN_PLAYERS = 3;
 export const MAX_PLAYERS = 20;
 export const MAX_NAME = 16;
-export const TIME_OPTIONS = [0, 60, 120, 180, 300, 600];
+export const TIME_OPTIONS = [60, 120, 180, 300, 600];
 export const MAX_ROUNDS = 20;
 export const COUNTDOWN_SECONDS = 3;
 export const POINTS = { civilWin: 1, impostorEscape: 2, impostorGuess: 3 };
@@ -182,7 +182,10 @@ export function dealRound(data: GameData, usedWords: string[], number: number, s
          Math.max(1, Math.min(setup.impostors, maxImpostors(players.length)))
       ),
       starterId: players[draw(players.length)].id,
-      seconds: setup.seconds ?? recommendedSeconds(players.length),
+      seconds:
+         setup.seconds !== null && setup.seconds > 0
+            ? setup.seconds
+            : recommendedSeconds(players.length),
       impostorHint: setup.impostorHint,
       impostorGuess: setup.impostorGuess,
       voteSeconds: setup.voteSeconds,
