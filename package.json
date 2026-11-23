@@ -1,6 +1,6 @@
 {
    "name": "theimpostor",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "author": "jtorressmx",
    "private": true,
    "main": "index.ts",
