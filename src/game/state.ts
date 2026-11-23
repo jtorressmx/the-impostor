@@ -13,6 +13,7 @@ import {
    MAX_NAME,
    MAX_PLAYERS,
    MIN_PLAYERS,
+   VOTE_SECONDS,
    recordRound,
    scoreRound,
    seriesComplete,
@@ -41,7 +42,8 @@ export type GameAction =
    | { type: 'expel'; id: string }
    | { type: 'resolve-expulsion'; guessed: boolean; now: number }
    | { type: 'vote'; now: number }
-   | { type: 'confirm-vote'; ids: string[] }
+   | { type: 'confirm-vote'; ids: string[]; now: number }
+   | { type: 'vote-timeout'; now: number }
    | { type: 'guess'; id: string; now: number };
 
 type MatchAction = Extract<
@@ -59,6 +61,7 @@ type MatchAction = Extract<
          | 'resolve-expulsion'
          | 'vote'
          | 'confirm-vote'
+         | 'vote-timeout'
          | 'guess';
    }
 >;
@@ -155,6 +158,7 @@ function play(state: GameState, action: MatchAction): GameState {
                seconds: round.seconds,
                impostorHint: round.impostorHint,
                impostorGuess: round.impostorGuess,
+               timedVote: round.timedVote,
                packageIds: action.packageIds,
             },
          };
@@ -253,11 +257,31 @@ function play(state: GameState, action: MatchAction): GameState {
             (round.seconds > 0 && action.now < deadline(round, phase))
          )
             return state;
-         return { ...state, match: { ...match, phase: { kind: 'vote' } } };
+         return {
+            ...state,
+            match: {
+               ...match,
+               phase: {
+                  kind: 'vote',
+                  until: round.timedVote ? action.now + VOTE_SECONDS * 1000 : null,
+               },
+            },
+         };
+      case 'vote-timeout':
+         if (phase.kind !== 'vote' || phase.until === null || action.now < phase.until)
+            return state;
+         return {
+            ...state,
+            match: {
+               ...match,
+               phase: { kind: 'debate', startedAt: action.now, pausedAt: null, pending: null },
+            },
+         };
       case 'confirm-vote': {
          const remaining = matchStatus(match);
          if (
             phase.kind !== 'vote' ||
+            (phase.until !== null && action.now >= phase.until) ||
             action.ids.length !== remaining.impostorIds.length ||
             new Set(action.ids).size !== action.ids.length ||
             !action.ids.every((id) => remaining.players.some((player) => player.id === id))

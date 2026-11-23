@@ -17,6 +17,7 @@ export const MAX_NAME = 16;
 export const TIME_OPTIONS = [0, 60, 120, 180, 300, 600];
 export const MAX_ROUNDS = 20;
 export const COUNTDOWN_SECONDS = 3;
+export const VOTE_SECONDS = 60;
 export const POINTS = { civilWin: 1, impostorEscape: 2, impostorGuess: 3 };
 
 /**
@@ -185,6 +186,7 @@ export function dealRound(data: GameData, usedWords: string[], number: number, s
       seconds: setup.seconds ?? recommendedSeconds(players.length),
       impostorHint: setup.impostorHint,
       impostorGuess: setup.impostorGuess,
+      timedVote: setup.timedVote,
       packageIds: packages.map(({ id }) => id),
    };
    return { round, usedWords: [...used] };

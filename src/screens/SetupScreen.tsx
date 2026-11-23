@@ -345,6 +345,13 @@ export function SetupScreen({
                      dispatch({ type: 'setup', patch: { impostorGuess } })
                   }
                />
+               <SetupToggle
+                  icon={ClockIcon}
+                  title="Votación de un minuto"
+                  description="Si no se confirma una expulsión en un minuto, comienza otro turno de debate con la misma palabra."
+                  checked={setup.timedVote}
+                  onChange={(timedVote) => dispatch({ type: 'setup', patch: { timedVote } })}
+               />
                <SetupLink
                   icon={ClockIcon}
                   title="Tiempo de debate"

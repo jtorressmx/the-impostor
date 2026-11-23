@@ -52,6 +52,9 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    const voteOpen = !clock.limited || clock.timeUp;
    const choosingExpulsion = phase.pausedAt !== null && !phase.pending;
    useEffect(() => {
+      if (clock.timeUp && phase.pausedAt === null) dispatch({ type: 'vote', now: Date.now() });
+   }, [clock.timeUp, dispatch, phase.pausedAt]);
+   useEffect(() => {
       if (Platform.OS !== 'android' || (phase.pausedAt === null && !guessOpen)) return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
          if (guessOpen) setGuessOpen(false);

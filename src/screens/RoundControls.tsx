@@ -252,7 +252,7 @@ export function ResultCountdown({
  * @param until The end time in milliseconds.
  * @returns Seconds remaining, rounded up.
  */
-function useCountdown(until: number): number {
+export function useCountdown(until: number): number {
    const [now, setNow] = useState(Date.now);
    const seconds = Math.max(0, Math.ceil((until - now) / 1000));
    useEffect(() => {
