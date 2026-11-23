@@ -524,7 +524,7 @@ function DebateTimePage({ data, dispatch, onBack }: SubpageProps): ReactElement 
                label:
                   'Recomendado · ' + debateTimeLabel(recommendedSeconds(data.setup.players.length)),
             },
-            ...[2, 3, 4, 5, 6].map((minutes) => ({
+            ...[2, 3, 5, 10, 15, 20].map((minutes) => ({
                value: minutes * 60,
                label: debateTimeLabel(minutes * 60),
             })),

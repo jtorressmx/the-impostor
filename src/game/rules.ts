@@ -20,12 +20,12 @@ export const COUNTDOWN_SECONDS = 3;
 export const POINTS = { civilWin: 1, impostorEscape: 2, impostorGuess: 3 };
 
 /**
- * Recommends one minute per pair of players, rounding up.
+ * Recommends one minute per player.
  * @param players The size of the current roster.
  * @returns The recommended debate duration in seconds.
  */
 export function recommendedSeconds(players: number): number {
-   return Math.ceil(players / 2) * 60;
+   return players * 60;
 }
 
 /**
