@@ -74,11 +74,16 @@ export function PackageSelectionScreen({
       >
          <View style={[styles.header, styles.publicHeader]}>
             <IconAction icon={ArrowLeftIcon} label="Volver" onPress={onBack} />
+            <IconAction
+               icon={PlusIcon}
+               label="Crear paquete"
+               framed
+               onPress={() => setCreating(true)}
+            />
          </View>
          <Text accessibilityRole="header" face="sans800" style={styles.title}>
             Paquetes de palabras
          </Text>
-         <Action label="Crear paquete" icon={PlusIcon} onPress={() => setCreating(true)} />
          <PackageChoices
             catalog={packages}
             packageIds={packages.map(({ id }) => id)}
@@ -133,7 +138,6 @@ export function RoundPackagesScreen({
          <Text accessibilityRole="header" face="sans800" style={styles.title}>
             Elige los paquetes
          </Text>
-         <Text style={layout.muted}>La palabra se sorteará entre los paquetes seleccionados.</Text>
          <PackageChoices
             catalog={packages}
             packageIds={packages.map(({ id }) => id)}
@@ -170,107 +174,137 @@ function PackageChoices({
    return (
       <>
          {familyPackage ? (
-            <Pressable
-               accessibilityRole="checkbox"
-               accessibilityLabel="Familiar"
-               accessibilityState={{ checked: selected.includes(FAMILY_PACKAGE_ID) }}
-               aria-checked={selected.includes(FAMILY_PACKAGE_ID)}
-               onPress={() => onChange(togglePackageSelection(selected, FAMILY_PACKAGE_ID))}
-               style={[styles.familyCard, selected.includes(FAMILY_PACKAGE_ID) && styles.selected]}
-            >
-               <View style={layout.spread}>
-                  <Text face="sans700" style={styles.familyTitle}>
-                     Familiar
-                  </Text>
-                  {selected.includes(FAMILY_PACKAGE_ID) ? (
-                     <CheckIcon size={size.icon} color={color.accent} />
-                  ) : null}
-               </View>
-               <Text style={layout.muted}>
-                  Palabras comunes para todas las edades. Se juega sin otros paquetes.
-               </Text>
-            </Pressable>
+            <PackageOption
+               pack={familyPackage}
+               description="Palabras conocidas para todas las edades. Se juega sin otros paquetes."
+               checked={selected.includes(FAMILY_PACKAGE_ID)}
+               onToggle={() => onChange(togglePackageSelection(selected, FAMILY_PACKAGE_ID))}
+            />
          ) : null}
-         <Text accessibilityRole="header" aria-level={2} face="sans700" style={styles.sectionTitle}>
-            Por temática
-         </Text>
-         <View style={layout.row}>
-            <Action
-               label="Todas las temáticas"
-               variant="quiet"
-               style={layout.fill}
-               onPress={() =>
-                  onChange(
-                     (regularPackages.length ? regularPackages : packages).map(({ id }) => id)
-                  )
-               }
-            />
-            <Action
-               label="Quitar selección"
-               variant="quiet"
-               style={layout.fill}
-               onPress={() => onChange([])}
-            />
+         <View style={styles.sectionHeader}>
+            <Text
+               accessibilityRole="header"
+               aria-level={2}
+               face="sans700"
+               style={styles.sectionTitle}
+            >
+               Temáticas
+            </Text>
+            <View style={layout.row}>
+               <Action
+                  label="Todas"
+                  variant="quiet"
+                  onPress={() => onChange(regularPackages.map(({ id }) => id))}
+               />
+               <Action
+                  label="Limpiar"
+                  variant="quiet"
+                  disabled={selected.length === 0}
+                  onPress={() => onChange([])}
+               />
+            </View>
          </View>
          <Text accessibilityLiveRegion="polite" style={layout.muted}>
             {selected.length === 0
-               ? 'Elige al menos un paquete.'
-               : `${selected.length} de ${packages.length} seleccionados`}
+               ? 'Elige al menos un paquete'
+               : selected.length === 1
+                 ? '1 paquete seleccionado'
+                 : `${selected.length} paquetes seleccionados`}
          </Text>
          <View style={styles.packages}>
-            {regularPackages.map(({ id, name }) => {
-               const checked = selected.includes(id);
-               return (
-                  <Pressable
-                     key={id}
-                     accessibilityRole="checkbox"
-                     accessibilityLabel={name}
-                     accessibilityState={{ checked }}
-                     aria-checked={checked}
-                     onPress={() => onChange(togglePackageSelection(selected, id))}
-                     style={[
-                        layout.row,
-                        styles.package,
-                        checked && styles.selected,
-                     ]}
-                  >
-                     <View style={[layout.fill, styles.packageText]}>
-                        <Text face="sans600">{name}</Text>
-                     </View>
-                     {checked ? <CheckIcon size={size.icon} color={color.accent} /> : null}
-                  </Pressable>
-               );
-            })}
+            {regularPackages.map((pack) => (
+               <PackageOption
+                  key={pack.id}
+                  pack={pack}
+                  checked={selected.includes(pack.id)}
+                  onToggle={() => onChange(togglePackageSelection(selected, pack.id))}
+                  grid
+               />
+            ))}
          </View>
       </>
    );
 }
 
+/**
+ * Displays a selectable package using the shared card treatment.
+ * @param props The package content and selection action.
+ * @param props.pack The package to select.
+ * @param props.description Optional guidance for the family package.
+ * @param props.checked Whether this package is selected.
+ * @param props.onToggle Requests a selection change.
+ * @param props.grid Whether the card occupies a grid column.
+ * @returns An accessible package selection card.
+ */
+function PackageOption({
+   pack,
+   description,
+   checked,
+   onToggle,
+   grid = false,
+}: {
+   pack: Category;
+   description?: string;
+   checked: boolean;
+   onToggle: () => void;
+   grid?: boolean;
+}): ReactElement {
+   return (
+      <Pressable
+         accessibilityRole="checkbox"
+         accessibilityLabel={pack.name}
+         accessibilityHint={description}
+         accessibilityState={{ checked }}
+         aria-checked={checked}
+         onPress={onToggle}
+         style={({ pressed }) => [
+            styles.package,
+            grid && styles.gridPackage,
+            checked && styles.selected,
+            pressed && styles.pressed,
+         ]}
+      >
+         <View style={styles.packageHeading}>
+            <Text face="sans700" style={[styles.packageName, !grid && styles.familyTitle]}>
+               {pack.name}
+            </Text>
+            <View style={styles.selectionMark}>
+               {checked ? <CheckIcon size={size.icon} color={color.accent} /> : null}
+            </View>
+         </View>
+         {description ? <Text style={styles.description}>{description}</Text> : null}
+      </Pressable>
+   );
+}
+
 const styles = StyleSheet.create({
    publicHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-   familyCard: {
-      padding: space.lg,
-      gap: space.sm,
-      borderWidth: 1,
-      borderColor: color.border,
-      borderRadius: radius.panel,
-      backgroundColor: color.surface,
+   header: { minHeight: size.primaryButton },
+   title: { fontSize: typeSize.display, letterSpacing: -1 },
+   sectionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: space.md,
    },
-   familyTitle: { fontSize: typeSize.section },
-   sectionTitle: { fontSize: typeSize.section, marginTop: space.md },
-   header: { minHeight: size.primaryButton, justifyContent: 'center', alignItems: 'flex-start' },
-   title: { fontSize: typeSize.display },
+   sectionTitle: { fontSize: typeSize.section },
    packages: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-   packageText: { gap: space.xs },
    package: {
-      flexBasis: '47%',
-      flexGrow: 1,
-      minHeight: size.primaryButton,
+      minHeight: size.button * 2,
       padding: space.md,
+      justifyContent: 'center',
+      gap: space.sm,
       borderWidth: 1,
       borderColor: color.border,
       borderRadius: radius.control,
       backgroundColor: color.card,
    },
+   gridPackage: { width: '48%', flexGrow: 1, flexBasis: '46%' },
+   packageHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+   packageName: { flex: 1, fontSize: typeSize.action },
+   familyTitle: { fontSize: typeSize.section },
+   description: { color: color.muted, fontSize: typeSize.body },
+   selectionMark: { width: size.icon, height: size.icon },
    selected: { borderColor: color.accent },
+   pressed: { backgroundColor: color.surface },
 });
