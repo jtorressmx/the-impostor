@@ -20,6 +20,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ThemeText as Text, useInputFont } from '../theme/fonts';
+import { size, space as spacing, typeSize } from '../theme/tokens';
 import type { IconComponent } from './icons/base';
 import { CloseIcon } from './icons/UiIcons';
 import { color, radius, space } from './theme';
@@ -43,6 +44,8 @@ type PageProps = {
  * @returns The native page layout.
  */
 export function Page({ children, footer, onScroll, maxWidth = 440 }: PageProps): ReactElement {
+   const { width, height } = useWindowDimensions();
+   const landscape = width > height;
    return (
       <ScreenTransition>
          <KeyboardAvoidingView
@@ -59,7 +62,7 @@ export function Page({ children, footer, onScroll, maxWidth = 440 }: PageProps):
                {children}
             </ScrollView>
             {footer ? (
-               <View style={[styles.footer, { maxWidth }]}>
+               <View style={[styles.footer, { maxWidth }, landscape && styles.compactFooter]}>
                   <View pointerEvents="none" style={styles.footerFade} aria-hidden>
                      <Svg width="100%" height="100%">
                         <Defs>
@@ -128,13 +131,15 @@ export function Action({
    selected,
    disabledStyle,
 }: ActionProps): ReactElement {
+   const { width, height } = useWindowDimensions();
+   const landscape = width > height;
    const primary = variant === 'primary';
    const foreground = primary
       ? color.onPrimaryAction
       : variant === 'light'
         ? color.background
         : color.text;
-   const icon = Icon ? <Icon size={19} color={foreground} /> : null;
+   const icon = Icon ? <Icon size={landscape ? size.iconSmall : 19} color={foreground} /> : null;
    return (
       <Pressable
          accessibilityRole="button"
@@ -149,6 +154,7 @@ export function Action({
             variant === 'light' && styles.light,
             variant === 'dark' && styles.dark,
             style,
+            landscape && styles.compactAction,
             selected && styles.selected,
             disabled && styles.disabled,
             disabled && disabledStyle,
@@ -156,7 +162,14 @@ export function Action({
          ]}
       >
          {trailing ? null : icon}
-         <Text style={[styles.actionText, primary && styles.primaryText, { color: foreground }]}>
+         <Text
+            style={[
+               styles.actionText,
+               primary && styles.primaryText,
+               landscape && styles.compactActionText,
+               { color: foreground },
+            ]}
+         >
             {label}
          </Text>
          {trailing ? icon : null}
@@ -192,6 +205,8 @@ export function IconAction({
    disabled,
    framed,
 }: IconActionProps): ReactElement {
+   const { width, height } = useWindowDimensions();
+   const landscape = width > height;
    return (
       <Pressable
          accessibilityRole="button"
@@ -202,11 +217,12 @@ export function IconAction({
          style={({ pressed }) => [
             styles.iconAction,
             framed && styles.iconFrame,
+            landscape && styles.compactIconAction,
             disabled && styles.disabled,
             pressed && styles.pressed,
          ]}
       >
-         <Icon size={20} color={ink} />
+         <Icon size={landscape ? size.iconSmall : size.icon} color={ink} />
       </Pressable>
    );
 }
@@ -442,6 +458,15 @@ export const layout = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+   compactFooter: { paddingVertical: spacing.xs, gap: spacing.xxs },
+   compactAction: {
+      minHeight: size.chip,
+      paddingVertical: spacing.xxs,
+      paddingHorizontal: spacing.sm,
+      gap: spacing.xxs,
+   },
+   compactActionText: { fontSize: typeSize.caption },
+   compactIconAction: { width: size.chip, height: size.chip },
    fill: { flex: 1 },
    page: {
       flexGrow: 1,

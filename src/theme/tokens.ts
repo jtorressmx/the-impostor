@@ -44,6 +44,7 @@ export const space = { xxs: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32, x
 export const radius = { control: 12, button: 16, panel: 28, pill: 999 };
 export const size = {
    icon: 20,
+   iconSmall: 16,
    chip: 32,
    button: 48,
    primaryButton: 56,
