@@ -56,10 +56,10 @@ export function PackageWordSheet({
    }
 
    return (
-      <Sheet title={entry ? 'Editar palabra' : 'Añadir palabra'} onClose={onClose}>
+      <Sheet title={entry ? 'Editar palabra' : 'Agregar palabra'} onClose={onClose}>
          {added > 0 ? (
             <Text accessibilityLiveRegion="polite" style={layout.muted}>
-               {added} {added === 1 ? 'palabra añadida' : 'palabras añadidas'}
+               {added} {added === 1 ? 'palabra agregada' : 'palabras agregadas'}
             </Text>
          ) : null}
          <Text face="sans600">Palabra secreta</Text>
@@ -94,12 +94,12 @@ export function PackageWordSheet({
             </Text>
          ) : null}
          <Action
-            label={entry ? 'Guardar cambios' : 'Añadir palabra'}
+            label={entry ? 'Guardar cambios' : 'Agregar palabra'}
             variant="primary"
             onPress={() => save(false)}
          />
          {!entry ? (
-            <Action label="Añadir y escribir otra" variant="quiet" onPress={() => save(true)} />
+            <Action label="Agregar y escribir otra" variant="quiet" onPress={() => save(true)} />
          ) : null}
       </Sheet>
    );
@@ -145,7 +145,7 @@ export function PackageBulkSheet({
             <>
                <Text face="sans600">
                   {parsed.words.length}{' '}
-                  {parsed.words.length === 1 ? 'palabra lista' : 'palabras listas'} para añadir
+                  {parsed.words.length === 1 ? 'palabra lista' : 'palabras listas'} para agregar
                </Text>
                {parsed.words.slice(0, 3).map((entry) => (
                   <View key={entry.word} style={styles.preview}>
@@ -158,8 +158,8 @@ export function PackageBulkSheet({
          <Action
             label={
                parsed.words
-                  ? `Añadir ${parsed.words.length} ${parsed.words.length === 1 ? 'palabra' : 'palabras'}`
-                  : 'Añadir palabras'
+                  ? `Agregar ${parsed.words.length} ${parsed.words.length === 1 ? 'palabra' : 'palabras'}`
+                  : 'Agregar palabras'
             }
             variant="primary"
             disabled={!parsed.words}

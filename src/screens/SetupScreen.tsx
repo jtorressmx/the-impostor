@@ -50,7 +50,7 @@ const roundOptions = Array.from({ length: MAX_ROUNDS + 1 }, (_, limit) => ({
 const instructions = [
    [
       'Reparte',
-      'Elegid los paquetes de la ronda y pasad el móvil. Cada jugador mira su carta en secreto: todos ven la misma palabra, menos el impostor.',
+      'Elijan los paquetes de la ronda y pasen el celular. Cada jugador mira su carta en secreto: todos ven la misma palabra, menos el impostor.',
    ],
    [
       'Describe',
@@ -58,11 +58,11 @@ const instructions = [
    ],
    [
       'Debate y expulsa',
-      'Mientras corre el tiempo podéis expulsar a quien os parezca sospechoso y se revela su rol. Los civiles ganan al expulsar a todos los impostores. Los impostores ganan si superan a los civiles o solo quedan un impostor y un civil. Un empate de dos o más por bando permite seguir jugando.',
+      'Mientras corre el tiempo pueden expulsar a quien les parezca sospechoso y se revela su rol. Los civiles ganan al expulsar a todos los impostores. Los impostores ganan si superan a los civiles o solo quedan un impostor y un civil. Un empate de dos o más por bando permite seguir jugando.',
    ],
    [
       'Votación final',
-      'Se abre al acabar el tiempo. Elegid juntos tantos sospechosos como impostores sigan ocultos. Si descubrís a todos, ganan los civiles; si queda alguno, ganan los impostores. Con «Adivinar palabra» activado, un impostor también puede ganar si acierta la palabra durante el debate o en su última oportunidad tras ser expulsado.',
+      'Se abre al acabar el tiempo. Elijan juntos tantos sospechosos como impostores sigan ocultos. Si descubren a todos, ganan los civiles; si queda alguno, ganan los impostores. Con «Adivinar palabra» activado, un impostor también puede ganar si acierta la palabra durante el debate o en su última oportunidad tras ser expulsado.',
    ],
 ];
 
@@ -293,7 +293,7 @@ export function SetupScreen({
                         }
                      />
                      <IconAction
-                        label="Añadir uno"
+                        label="Agregar uno"
                         icon={PlusIcon}
                         framed
                         disabled={impostors >= limit}
@@ -472,7 +472,7 @@ function PlayersPage({
                   placeholder="Nombre del nuevo jugador"
                />
                <Action
-                  label="Añadir"
+                  label="Agregar"
                   icon={PlusIcon}
                   variant="light"
                   style={styles.add}

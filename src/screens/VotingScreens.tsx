@@ -70,7 +70,7 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
                Votación final
             </Text>
             <Text face="sans600" style={styles.question}>
-               {required === 1 ? '¿Quién es el impostor?' : `Elegid a los ${required} sospechosos`}
+               {required === 1 ? '¿Quién es el impostor?' : `Elijan a los ${required} sospechosos`}
             </Text>
             {required > 1 ? (
                <Text accessibilityLiveRegion="polite" style={styles.count}>

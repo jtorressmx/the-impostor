@@ -105,7 +105,7 @@ export function packageProblem(pack: Category, existing: readonly Category[]): s
       )
    )
       return 'Ya existe un paquete con ese nombre.';
-   if (pack.words.length === 0) return 'Añade al menos una palabra y su pista.';
+   if (pack.words.length === 0) return 'Agrega al menos una palabra y su pista.';
    for (let index = 0; index < pack.words.length; index += 1) {
       const problem = wordProblem(pack.words[index], pack.words.slice(0, index));
       if (problem) return problem;

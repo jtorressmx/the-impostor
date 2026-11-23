@@ -244,7 +244,7 @@ export function GuessScreen({
                {!single ? (
                   <View style={layout.stack}>
                      <Text face="sans700" style={styles.guessQuestion}>
-                        ¿Quién la ha adivinado?
+                        ¿Quién la adivinó?
                      </Text>
                      <PlayerChoice
                         players={players}

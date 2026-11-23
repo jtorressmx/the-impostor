@@ -100,7 +100,7 @@
             "hint": "Insistencia"
          },
          {
-            "word": "Mariquita",
+            "word": "Catarina",
             "hint": "Jardín"
          },
          {
@@ -152,7 +152,7 @@
             "hint": "Astucia"
          },
          {
-            "word": "Ciervo",
+            "word": "Venado",
             "hint": "Bosque"
          },
          {
@@ -1348,7 +1348,7 @@
             "hint": "Coordinación"
          },
          {
-            "word": "Cometa",
+            "word": "Papalote",
             "hint": "Viento"
          },
          {
@@ -1384,7 +1384,7 @@
             "hint": "Silencio"
          },
          {
-            "word": "Rayuela",
+            "word": "Avioncito",
             "hint": "Salto"
          },
          {
@@ -1728,7 +1728,7 @@
             "hint": "Estrategia"
          },
          {
-            "word": "Baloncesto",
+            "word": "Basquetbol",
             "hint": "Ritmo"
          },
          {
@@ -1919,7 +1919,7 @@
             "hint": "Astucia"
          },
          {
-            "word": "Ciervo",
+            "word": "Venado",
             "hint": "Bosque"
          },
          {
@@ -2413,7 +2413,7 @@
             "hint": "Encuentro"
          },
          {
-            "word": "Zoo",
+            "word": "Zoológico",
             "hint": "Visita"
          },
          {
@@ -2577,7 +2577,7 @@
             "hint": "Reunión"
          },
          {
-            "word": "Ayuntamiento",
+            "word": "Palacio municipal",
             "hint": "Trámites"
          },
          {
@@ -2642,10 +2642,6 @@
          {
             "word": "Policía",
             "hint": "Ronda"
-         },
-         {
-            "word": "Fontanero",
-            "hint": "Reparación"
          },
          {
             "word": "Payaso",
@@ -2903,7 +2899,7 @@
             "hint": "Estrategia"
          },
          {
-            "word": "Baloncesto",
+            "word": "Basquetbol",
             "hint": "Ritmo"
          },
          {
@@ -3015,7 +3011,7 @@
             "hint": "Trayectoria"
          },
          {
-            "word": "Fútbol sala",
+            "word": "Fútbol de salón",
             "hint": "Rapidez"
          },
          {
@@ -3023,7 +3019,7 @@
             "hint": "Terreno"
          },
          {
-            "word": "Vóley de playa",
+            "word": "Voleibol de playa",
             "hint": "Sol"
          },
          {
@@ -3186,11 +3182,11 @@
             "hint": "Trayecto"
          },
          {
-            "word": "Linterna",
+            "word": "Lámpara de mano",
             "hint": "Exploración"
          },
          {
-            "word": "Gafas",
+            "word": "Lentes",
             "hint": "Ojos"
          },
          {
@@ -3282,7 +3278,7 @@
             "hint": "Unión"
          },
          {
-            "word": "Grapadora",
+            "word": "Engrapadora",
             "hint": "Papeles"
          },
          {
@@ -4565,7 +4561,7 @@
             "hint": "Horizonte"
          },
          {
-            "word": "Patinete",
+            "word": "Patín del diablo",
             "hint": "Impulso"
          },
          {
@@ -4685,7 +4681,7 @@
             "hint": "Rodamiento"
          },
          {
-            "word": "Monopatín eléctrico",
+            "word": "Patineta eléctrica",
             "hint": "Recarga"
          },
          {
@@ -4797,7 +4793,7 @@
       "words": [
          {
             "word": "Mario",
-            "hint": "Seta"
+            "hint": "Hongo"
          },
          {
             "word": "Minecraft",
@@ -4833,7 +4829,7 @@
          },
          {
             "word": "FIFA",
-            "hint": "Mando"
+            "hint": "Control"
          },
          {
             "word": "GTA",
@@ -4853,11 +4849,11 @@
          },
          {
             "word": "Wii Sports",
-            "hint": "Bolos"
+            "hint": "Boliche"
          },
          {
             "word": "Angry Birds",
-            "hint": "Tirachinas"
+            "hint": "Resortera"
          },
          {
             "word": "Fall Guys",
@@ -6186,7 +6182,7 @@
             "hint": "Espera"
          },
          {
-            "word": "Penalti",
+            "word": "Penal",
             "hint": "Presión"
          },
          {
@@ -6604,7 +6600,7 @@
             "hint": "Decisión"
          },
          {
-            "word": "Rayuela",
+            "word": "Avioncito",
             "hint": "Salto"
          },
          {
@@ -6679,7 +6675,7 @@
          },
          {
             "word": "H&M",
-            "hint": "Escaparate"
+            "hint": "Aparador"
          },
          {
             "word": "Uniqlo",
@@ -6900,7 +6896,7 @@
             "hint": "Cuello"
          },
          {
-            "word": "Camiseta",
+            "word": "Playera",
             "hint": "Básico"
          },
          {
@@ -7052,7 +7048,7 @@
             "hint": "Soporte"
          },
          {
-            "word": "Bolso",
+            "word": "Bolsa de mano",
             "hint": "Esenciales"
          },
          {
@@ -7101,7 +7097,7 @@
          },
          {
             "word": "Maniquí",
-            "hint": "Escaparate"
+            "hint": "Aparador"
          },
          {
             "word": "Alta costura",
@@ -8004,7 +8000,7 @@
             "hint": "Atajos"
          },
          {
-            "word": "Ratón",
+            "word": "Mouse",
             "hint": "Puntero"
          },
          {
@@ -8512,7 +8508,7 @@
             "hint": "Reunión"
          },
          {
-            "word": "Lavar el coche",
+            "word": "Lavar el carro",
             "hint": "Domingo"
          },
          {

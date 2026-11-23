@@ -135,10 +135,10 @@ export function PackageEditorScreen({
                Palabras
             </Text>
             <Text accessibilityLiveRegion="polite" style={layout.muted}>
-               {words.length} {words.length === 1 ? 'añadida' : 'añadidas'}
+               {words.length} {words.length === 1 ? 'agregada' : 'agregadas'}
             </Text>
          </View>
-         <Action label="Añadir palabra" icon={PlusIcon} onPress={() => setMode({ kind: 'new' })} />
+         <Action label="Agregar palabra" icon={PlusIcon} onPress={() => setMode({ kind: 'new' })} />
          <Action
             label="Pegar varias palabras"
             variant="quiet"
@@ -150,7 +150,7 @@ export function PackageEditorScreen({
                   Empieza con una palabra
                </Text>
                <Text style={[layout.muted, styles.center]}>
-                  Añade su pista para el impostor. Puedes sumar más palabras antes de crear el
+                  Agrega su pista para el impostor. Puedes sumar más palabras antes de crear el
                   paquete.
                </Text>
             </View>
@@ -246,7 +246,7 @@ export function PackageEditorScreen({
          {discardOpen ? (
             <ConfirmationSheet
                title="¿Descartar paquete?"
-               description="Se perderán el nombre y las palabras que has añadido."
+               description="Se perderán el nombre y las palabras que has agregado."
                confirmLabel="Descartar paquete"
                onClose={() => setDiscardOpen(false)}
                onConfirm={onBack}

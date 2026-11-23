@@ -44,7 +44,7 @@ function reasonText(match: Match, end: RoundEnd): string {
    const hidden = impostors.filter(({ id }) => !match.expelled.includes(id));
    switch (end.reason) {
       case 'atrapados':
-         return 'Habéis descubierto a todos los impostores.';
+         return 'Descubrieron a todos los impostores.';
       case 'superados':
          return hidden.length === 1 && matchStatus(match).civilians === 1
             ? 'Solo quedaron un impostor y un civil.'

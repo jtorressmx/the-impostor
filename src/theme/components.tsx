@@ -142,7 +142,7 @@ export function Stepper({
          </ThemeText>
          <IconButton
             icon="plus"
-            label="Añadir uno"
+            label="Agregar uno"
             disabled={value >= max}
             onPress={() => onChange(value + 1)}
          />
