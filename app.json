@@ -47,9 +47,21 @@
                   "backgroundColor": "#0C0A10"
                }
             }
+         ],
+         [
+            "expo-build-properties",
+            {
+               "android": {
+                  "minSdkVersion": 31,
+                  "buildArchs": ["arm64-v8a", "armeabi-v7a"],
+                  "enableMinifyInReleaseBuilds": true,
+                  "enableShrinkResourcesInReleaseBuilds": true
+               }
+            }
          ]
       ],
       "android": {
+         "package": "com.jtorressmx.theimpostor",
          "permissions": ["android.permission.VIBRATE"]
       },
       "backgroundColor": "#0C0A10"
