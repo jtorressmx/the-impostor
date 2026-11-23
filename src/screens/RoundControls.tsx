@@ -1,15 +1,25 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import impostorWin from '../assets/impostores_ganan.png';
 import { COUNTDOWN_SECONDS } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { Player } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
-import { typeSize } from '../theme/tokens';
-import { Action, ConfirmationSheet, Eyebrow, IconAction, layout, Page } from '../ui/components';
+import { size, typeSize } from '../theme/tokens';
+import {
+   Action,
+   ConfirmationSheet,
+   Eyebrow,
+   IconAction,
+   layout,
+   Page,
+   Panel,
+} from '../ui/components';
+import { GameIllustration } from '../ui/GameIllustration';
 import { ArrowLeftIcon, CloseIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
-import { usePresentation } from '../ui/Presentation';
+import { PresentationControls, usePresentation } from '../ui/Presentation';
 import { ScreenTransition } from '../ui/ScreenTransition';
 
 /**
@@ -179,6 +189,7 @@ export function GuessScreen({
    onConfirm,
    onClose,
 }: GuessProps): ReactElement {
+   const { rotated } = usePresentation();
    const [selected, setSelected] = useState<string | null>(null);
    const single = impostorIds.length === 1;
    const guesser = single ? impostorIds[0] : selected;
@@ -186,37 +197,70 @@ export function GuessScreen({
    const chosen = players.find(({ id }) => id === selected);
    return (
       <Page
+         maxWidth={rotated ? 960 : 440}
          footer={
-            <Action
-               label="Confirmar acierto"
-               variant="primary"
-               disabled={!valid}
-               onPress={() => {
-                  if (valid && guesser) onConfirm(guesser);
-               }}
-            />
+            <View style={[layout.stack, rotated && styles.guessFooter]}>
+               <Action
+                  label="Confirmar acierto"
+                  style={rotated && layout.fill}
+                  variant="primary"
+                  disabled={!valid}
+                  onPress={() => {
+                     if (valid && guesser) onConfirm(guesser);
+                  }}
+               />
+               <Action
+                  label="Volver a la discusión"
+                  variant="quiet"
+                  style={rotated && layout.fill}
+                  onPress={onClose}
+               />
+            </View>
          }
       >
-         <View style={styles.guessHeader}>
+         <View style={[styles.guessHeader, rotated && styles.horizontalGuessHeader]}>
             <IconAction icon={ArrowLeftIcon} label="Volver al debate" onPress={onClose} />
+            <PresentationControls />
          </View>
-         <Text accessibilityRole="header" face="sans800" style={styles.guessTitle}>
-            Los impostores adivinaron la palabra
-         </Text>
-         <Text style={layout.muted}>{description}</Text>
-         {!single ? (
-            <View style={layout.stack}>
-               <Text face="sans700" style={styles.guessQuestion}>
-                  ¿Quién la ha adivinado?
+         <View style={[styles.guessBody, rotated && styles.horizontalGuessBody]}>
+            <View style={[styles.guessIntro, rotated && styles.guessColumn]}>
+               <GameIllustration
+                  source={impostorWin}
+                  style={rotated ? styles.horizontalGuessArt : styles.guessArt}
+               />
+               <Text
+                  accessibilityRole="header"
+                  face="sans800"
+                  style={[styles.guessTitle, rotated && styles.compactGuessTitle]}
+               >
+                  ¿Adivinaron la palabra?
                </Text>
-               <PlayerChoice players={players} selected={selected} onSelect={setSelected} square />
             </View>
-         ) : null}
-         {chosen && !valid ? (
-            <Text accessibilityLiveRegion="polite" style={layout.error}>
-               {chosen.name} no es impostor. Solo un impostor puede adivinar la palabra.
-            </Text>
-         ) : null}
+            <View style={[layout.stack, rotated && styles.guessColumn]}>
+               <Panel>
+                  <Eyebrow>Al confirmar</Eyebrow>
+                  <Text style={layout.muted}>{description}</Text>
+               </Panel>
+               {!single ? (
+                  <View style={layout.stack}>
+                     <Text face="sans700" style={styles.guessQuestion}>
+                        ¿Quién la ha adivinado?
+                     </Text>
+                     <PlayerChoice
+                        players={players}
+                        selected={selected}
+                        onSelect={setSelected}
+                        square
+                     />
+                  </View>
+               ) : null}
+               {chosen && !valid ? (
+                  <Text accessibilityLiveRegion="polite" style={layout.error}>
+                     {chosen.name} no es impostor. Solo un impostor puede adivinar la palabra.
+                  </Text>
+               ) : null}
+            </View>
+         </View>
       </Page>
    );
 }
@@ -232,7 +276,7 @@ export function GuessScreen({
 export function ResultCountdown({
    children,
    label = 'Resultado de la ronda',
-   name = '¿Quién ganó?',
+   name = 'Revelando…',
 }: {
    children: ReactNode;
    label?: string;
@@ -330,8 +374,27 @@ function CountdownFace({
 }
 
 const styles = StyleSheet.create({
-   guessHeader: { height: 64, justifyContent: 'center', alignItems: 'flex-start' },
-   guessTitle: { fontSize: typeSize.display },
+   guessBody: { flexGrow: 1, justifyContent: 'center', gap: space.lg, paddingBottom: space.md },
+   horizontalGuessBody: { flexDirection: 'row', alignItems: 'center' },
+   guessIntro: { alignItems: 'center', gap: space.md },
+   guessColumn: { flex: 1, minWidth: 0 },
+   guessArt: { height: size.swatch * 3 },
+   horizontalGuessArt: { height: size.swatch * 2 },
+   guessFooter: { flexDirection: 'row' },
+   horizontalGuessHeader: {
+      height: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+   },
+   compactGuessTitle: { fontSize: typeSize.section },
+   guessHeader: {
+      height: size.primaryButton,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+   },
+   guessTitle: { fontSize: typeSize.display, textAlign: 'center' },
    guessQuestion: { fontSize: typeSize.section },
    countdown: {
       flex: 1,

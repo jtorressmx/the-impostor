@@ -75,7 +75,7 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    }
    if (revealed) {
       return (
-         <ResultCountdown key={revealed.id} label="Resultado de la expulsión" name="¿Era impostor?">
+         <ResultCountdown key={revealed.id} label="Resultado de la expulsión">
             <ExpulsionResult
                player={revealed}
                impostor={round.impostorIds.includes(revealed.id)}
@@ -205,7 +205,7 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                {round.impostorGuess && !clock.timeUp ? (
                   <Action
                      label="Los impostores adivinaron la palabra"
-                     variant="quiet"
+                     variant="secondary"
                      onPress={() => setGuessOpen(true)}
                   />
                ) : null}
@@ -241,14 +241,23 @@ function ExpulsionPicker({
       <Page
          maxWidth={rotated ? 960 : 440}
          footer={
-            <Action
-               label="Confirmar expulsión"
-               variant="primary"
-               disabled={!selected}
-               onPress={() => {
-                  if (selected && !expelled.includes(selected)) onConfirm(selected);
-               }}
-            />
+            <View style={[layout.stack, rotated && styles.pickerFooter]}>
+               <Action
+                  label="Confirmar expulsión"
+                  style={rotated && layout.fill}
+                  variant="primary"
+                  disabled={!selected}
+                  onPress={() => {
+                     if (selected && !expelled.includes(selected)) onConfirm(selected);
+                  }}
+               />
+               <Action
+                  label="Volver a la discusión"
+                  variant="quiet"
+                  style={rotated && layout.fill}
+                  onPress={onClose}
+               />
+            </View>
          }
       >
          <View style={styles.pickerHeader}>
@@ -289,25 +298,34 @@ function ExpulsionResult({
    canGuess: boolean;
    onResolve: (guessed: boolean) => void;
 }): ReactElement {
+   const { rotated } = usePresentation();
    return (
-      <Page>
-         <View style={styles.expulsionBody}>
-            <ExpulsionIllustration impostor={impostor} />
-            <Text accessibilityRole="header" face="sans800" style={styles.expulsionName}>
-               {player.name}
-            </Text>
-            <Text
-               face="sans700"
-               style={[styles.expulsionRole, impostor ? styles.danger : styles.success]}
-            >
-               era {impostor ? 'impostor' : 'inocente'}
-            </Text>
-            {impostor && canGuess ? (
-               <View style={styles.lastChance}>
-                  <Eyebrow>Última oportunidad</Eyebrow>
-                  <Text face="sans600">{player.name} puede intentar adivinar la palabra.</Text>
-               </View>
-            ) : null}
+      <Page maxWidth={rotated ? 960 : 440}>
+         <View style={layout.spread}>
+            <PresentationControls />
+         </View>
+         <View style={[styles.expulsionBody, rotated && styles.horizontalExpulsion]}>
+            <ExpulsionIllustration
+               impostor={impostor}
+               style={rotated && styles.compactExpulsionArt}
+            />
+            <View style={layout.stack}>
+               <Text accessibilityRole="header" face="sans800" style={styles.expulsionName}>
+                  {player.name}
+               </Text>
+               <Text
+                  face="sans700"
+                  style={[styles.expulsionRole, impostor ? styles.danger : styles.success]}
+               >
+                  era {impostor ? 'impostor' : 'inocente'}
+               </Text>
+               {impostor && canGuess ? (
+                  <View style={styles.lastChance}>
+                     <Eyebrow>Última oportunidad</Eyebrow>
+                     <Text face="sans600">{player.name} puede intentar adivinar la palabra.</Text>
+                  </View>
+               ) : null}
+            </View>
          </View>
          {impostor && canGuess ? (
             <View style={layout.row}>
@@ -319,7 +337,8 @@ function ExpulsionResult({
                   onPress={() => onResolve(true)}
                />
                <Action
-                  label="Ha fallado"
+                  label="Volver a la discusión"
+                  icon={ArrowLeftIcon}
                   variant="light"
                   style={layout.fill}
                   onPress={() => onResolve(false)}
@@ -327,9 +346,8 @@ function ExpulsionResult({
             </View>
          ) : (
             <Action
-               label="Seguir debatiendo"
-               icon={ArrowRightIcon}
-               trailing
+               label="Volver a la discusión"
+               icon={ArrowLeftIcon}
                variant="primary"
                onPress={() => onResolve(false)}
             />
@@ -339,6 +357,9 @@ function ExpulsionResult({
 }
 
 const styles = StyleSheet.create({
+   pickerFooter: { flexDirection: 'row' },
+   horizontalExpulsion: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm },
+   compactExpulsionArt: { width: '40%', height: size.swatch * 3 },
    debateBody: { flexGrow: 1 },
    horizontalBody: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
    horizontalTiming: { flex: 1, gap: space.xs, marginVertical: 0 },

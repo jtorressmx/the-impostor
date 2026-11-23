@@ -46,10 +46,17 @@ export function GameIllustration({
  * Displays the scene associated with a revealed expulsion.
  * @param props The expelled role.
  * @param props.impostor Whether the expelled player was an impostor.
+ * @param props.style Optional illustration size overrides.
  * @returns The native illustration for the revealed role.
  */
-export function ExpulsionIllustration({ impostor }: { impostor: boolean }): ReactElement {
-   return <GameIllustration source={impostor ? impostorExit : civilExit} />;
+export function ExpulsionIllustration({
+   impostor,
+   style,
+}: {
+   impostor: boolean;
+   style?: StyleProp<ImageStyle>;
+}): ReactElement {
+   return <GameIllustration source={impostor ? impostorExit : civilExit} style={style} />;
 }
 
 /**

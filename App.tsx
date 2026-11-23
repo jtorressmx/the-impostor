@@ -66,12 +66,16 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
          return <DebateScreen match={match} phase={phase} dispatch={dispatch} />;
       case 'vote':
          return <VoteScreen match={match} dispatch={dispatch} />;
-      case 'result':
-         return (
-            <ResultCountdown key={round.number}>
-               <ResultScreen data={data} match={match} end={phase.end} dispatch={dispatch} />
-            </ResultCountdown>
+      case 'result': {
+         const result = (
+            <ResultScreen data={data} match={match} end={phase.end} dispatch={dispatch} />
          );
+         return phase.end.reason === 'adivinada' ? (
+            result
+         ) : (
+            <ResultCountdown key={round.number}>{result}</ResultCountdown>
+         );
+      }
    }
 }
 
