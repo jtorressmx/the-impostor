@@ -5,7 +5,9 @@ import { POINTS, seriesComplete, standings } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { GameData, Standing } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
+import { size } from '../theme/tokens';
 import { Action, ConfirmationSheet, Eyebrow, layout, Page, Panel, Sheet } from '../ui/components';
+import { GamePiece } from '../ui/GamePiece';
 import type { IconComponent } from '../ui/icons/base';
 import {
    ArrowLeftIcon,
@@ -15,11 +17,11 @@ import {
    MaskIcon,
    ReplayIcon,
    TrashIcon,
-   TrophyIcon,
    UsersIcon,
 } from '../ui/icons/UiIcons';
-import { color, radius } from '../ui/theme';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
+import { Entrance } from '../ui/ScreenTransition';
+import { color, radius } from '../ui/theme';
 
 type Props = {
    data: GameData;
@@ -61,7 +63,7 @@ export function RankingScreen({ data, dispatch, allowRotation = false }: Props):
          {!rows.length ? (
             <View style={styles.empty}>
                <View style={styles.trophy}>
-                  <TrophyIcon size={30} color={color.gold} />
+                  <GamePiece name="trophy" side={size.primaryButton} />
                </View>
                <Text face="sans700" style={styles.emptyTitle}>
                   Aún no hay partidas registradas
@@ -80,12 +82,12 @@ export function RankingScreen({ data, dispatch, allowRotation = false }: Props):
                      <Pressable
                         key={standing.id}
                         accessibilityRole="button"
-                        accessibilityLabel={`${standing.name}, ${standing.points} puntos`}
+                        accessibilityLabel={`${standing.name}, ${standing.points} ${standing.points === 1 ? 'punto' : 'puntos'}`}
                         onPress={() => setPlayerId(standing.id)}
                         style={({ pressed }) => [
                            styles.row,
                            styles.rowDivider,
-                           pressed && styles.alternate,
+                           pressed && layout.pressed,
                         ]}
                      >
                         <View style={styles.place}>
@@ -93,6 +95,7 @@ export function RankingScreen({ data, dispatch, allowRotation = false }: Props):
                               {index + 1}
                            </Text>
                         </View>
+                        <GamePiece name="player" />
                         <View style={[layout.fill, styles.playerName]}>
                            <Text
                               face="sans700"
@@ -120,7 +123,7 @@ export function RankingScreen({ data, dispatch, allowRotation = false }: Props):
                accessibilityState={{ expanded: rulesOpen }}
                aria-expanded={rulesOpen}
                onPress={() => setRulesOpen((open) => !open)}
-               style={styles.rulesHeading}
+               style={({ pressed }) => [styles.rulesHeading, pressed && layout.pressed]}
             >
                <Text face="sans600" style={styles.secondaryTitle}>
                   Cómo se puntúa
@@ -208,7 +211,7 @@ function Podium({ players }: { players: Standing[] }): ReactElement {
             const player = players[index];
             if (!player) return null;
             return (
-               <View key={index} style={styles.podiumSlot}>
+               <Entrance key={player.id} order={3 - index} style={styles.podiumSlot}>
                   <View
                      style={[
                         styles.podiumMedal,
@@ -259,7 +262,7 @@ function Podium({ players }: { players: Standing[] }): ReactElement {
                         {index + 1}º
                      </Text>
                   </View>
-               </View>
+               </Entrance>
             );
          })}
       </View>
@@ -428,7 +431,6 @@ const styles = StyleSheet.create({
    secondaryTitle: { fontSize: 17 },
    dataSection: { marginTop: 12, gap: 8, alignItems: 'flex-start' },
    dataTitle: { fontSize: 14, color: color.muted, marginBottom: 4 },
-   alternate: { backgroundColor: color.card },
    legend: { fontSize: 10, lineHeight: 16, letterSpacing: 1.1 },
    metric: { minWidth: 85, padding: 6 },
    ruleIcon: {
