@@ -7,14 +7,14 @@ import {
    type StyleProp,
    View,
 } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, Image as SvgImage, LinearGradient, Mask, Rect, Stop } from 'react-native-svg';
 
 import civilExit from '../assets/adios_civil.png';
 import impostorExit from '../assets/adios_impostor.png';
+import logo from '../assets/impostor.png';
 import cover from '../assets/portada.png';
-import { ThemeText as Text } from '../theme/fonts';
-import { typeSize } from '../theme/tokens';
-import { color, space } from './theme';
+import { size } from '../theme/tokens';
+import { Entrance } from './ScreenTransition';
 
 /**
  * Displays a decorative game illustration without cropping it.
@@ -35,17 +35,18 @@ export function GameIllustration({
 }): ReactElement {
    const fade = 'illustration-fade-' + useId().replace(/[^a-z0-9-]/gi, '');
    const dimensions = StyleSheet.flatten([styles.illustration, style]) ?? styles.illustration;
-   const illustration = (
-      <Image
-         source={source}
-         resizeMode="contain"
-         fadeDuration={0}
-         accessible={false}
-         aria-hidden
-         style={fadeBottom ? styles.fadedImage : [styles.illustration, style]}
-      />
-   );
-   if (!fadeBottom) return illustration;
+   if (!fadeBottom) {
+      return (
+         <Image
+            source={source}
+            resizeMode="contain"
+            fadeDuration={0}
+            accessible={false}
+            aria-hidden
+            style={dimensions}
+         />
+      );
+   }
    return (
       <View
          style={{
@@ -54,16 +55,34 @@ export function GameIllustration({
             maxWidth: dimensions.maxWidth,
             alignSelf: dimensions.alignSelf,
          }}
+         pointerEvents="none"
+         aria-hidden
       >
-         {illustration}
-         <Svg pointerEvents="none" style={styles.coverFade} width="100%" height="40%" aria-hidden>
+         <Svg width="100%" height="100%">
             <Defs>
                <LinearGradient id={fade} x2="0%" y2="100%">
-                  <Stop offset="0%" stopColor={color.background} stopOpacity={0} />
-                  <Stop offset="100%" stopColor={color.background} />
+                  <Stop offset="78%" stopColor="white" />
+                  <Stop offset="100%" stopColor="white" stopOpacity={0} />
                </LinearGradient>
+               <Mask
+                  id={fade + '-mask'}
+                  x="0"
+                  y="0"
+                  width="100%"
+                  height="100%"
+                  maskUnits="userSpaceOnUse"
+                  maskType="alpha"
+               >
+                  <Rect width="100%" height="100%" fill={`url(#${fade})`} />
+               </Mask>
             </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${fade})`} />
+            <SvgImage
+               href={source}
+               width="100%"
+               height="100%"
+               preserveAspectRatio="xMidYMax meet"
+               mask={`url(#${fade}-mask)`}
+            />
          </Svg>
       </View>
    );
@@ -93,39 +112,33 @@ export function ExpulsionIllustration({
  * @returns The game cover.
  */
 export function GameCover({ artHeight = 240 }: { artHeight?: number }): ReactElement {
-   const fade = 'cover-fade-' + useId().replace(/[^a-z0-9-]/gi, '');
    return (
-      <View style={styles.cover}>
-         <GameIllustration source={cover} style={{ height: artHeight }} />
-         <Svg pointerEvents="none" style={styles.coverFade} width="100%" height="40%" aria-hidden>
-            <Defs>
-               <LinearGradient id={fade} x2="0%" y2="100%">
-                  <Stop offset="0%" stopColor={color.background} stopOpacity={0} />
-                  <Stop offset="100%" stopColor={color.background} />
-               </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${fade})`} />
-         </Svg>
-         <Text accessibilityRole="header" face="sans800" style={styles.brand}>
-            IMPOSTOR
-         </Text>
+      <View
+         style={[styles.cover, { height: artHeight }]}
+         accessible
+         accessibilityRole="header"
+         accessibilityLabel="Impostor"
+      >
+         <Entrance style={styles.cast}>
+            <GameIllustration source={cover} style={styles.characters} />
+         </Entrance>
+         <Entrance style={styles.brand} variant="pop" order={1}>
+            <GameIllustration source={logo} style={styles.logo} />
+         </Entrance>
       </View>
    );
 }
 
 const styles = StyleSheet.create({
-   fadedImage: { width: '100%', height: '100%' },
    illustration: { alignSelf: 'center', width: '100%', height: 216, maxWidth: 360 },
-   cover: { alignSelf: 'center', alignItems: 'center', width: '100%' },
-   coverFade: { position: 'absolute', bottom: 0 },
-   brand: {
-      position: 'absolute',
-      bottom: space.sm,
-      fontSize: typeSize.display,
-      fontWeight: '800',
-      letterSpacing: -1.7,
-      textAlign: 'center',
-      textShadowColor: color.background,
-      textShadowRadius: 8,
+   cover: {
+      alignSelf: 'center',
+      alignItems: 'center',
+      aspectRatio: size.coverRatio,
+      maxWidth: '100%',
    },
+   cast: { width: '100%', height: '83%', overflow: 'hidden' },
+   characters: { height: '125%', maxWidth: '100%' },
+   brand: { position: 'absolute', bottom: 0, width: '100%', height: '41%' },
+   logo: { height: '100%', maxWidth: '100%' },
 });

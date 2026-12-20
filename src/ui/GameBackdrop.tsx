@@ -1,8 +1,19 @@
 import { memo, useId, type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, {
+   Circle,
+   Defs,
+   LinearGradient,
+   Path,
+   RadialGradient,
+   Rect,
+   Stop,
+} from 'react-native-svg';
 
-import { color } from './theme';
+import city from '../assets/ciudad.png';
+import portrait from '../assets/ciudad_vertical.png';
+import { color, space } from './theme';
 
 const dust = [
    [5, 7],
@@ -72,7 +83,7 @@ const glints = [
 ];
 
 /**
- * Scatters static red pinpoints and softly lit stars across its parent.
+ * Scatters pinpoints and softly lit stars across its parent.
  * @returns A decorative layer that ignores pointer and accessibility input.
  */
 export const Starlight = memo(function Starlight(): ReactElement {
@@ -123,22 +134,39 @@ export const Starlight = memo(function Starlight(): ReactElement {
 });
 
 /**
- * Draws the game's top vignette and field of stars.
- * @returns A decorative background out of the touch and accessibility trees.
+ * Frames the game with the skyline composed for the current orientation. Takes no input.
+ * @returns The full-bleed, non-interactive scene.
  */
 export function GameBackdrop(): ReactElement {
+   const { width, height } = useWindowDimensions();
+   const { top } = useSafeAreaInsets();
    return (
       <View pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden>
-         <Svg width="100%" height={440}>
-            <Defs>
-               <RadialGradient id="game-glow" cx="50%" cy="0%" rx="60%" ry="70%">
-                  <Stop offset="0%" stopColor={color.accent} stopOpacity={0.14} />
-                  <Stop offset="72%" stopColor={color.accent} stopOpacity={0} />
-               </RadialGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#game-glow)" />
-         </Svg>
-         <Starlight />
+         <Image
+            accessible={false}
+            source={width > height ? city : portrait}
+            resizeMode="cover"
+            fadeDuration={0}
+            style={styles.city}
+         />
+         {top > 0 ? (
+            <Svg style={StyleSheet.absoluteFill} width="100%" height={top + space.xl}>
+               <Defs>
+                  <LinearGradient id="sky-shadow" x2="0%" y2="100%">
+                     <Stop offset="0%" stopColor={color.background} stopOpacity={0.78} />
+                     <Stop
+                        offset={top / (top + space.xl)}
+                        stopColor={color.background}
+                        stopOpacity={0.52}
+                     />
+                     <Stop offset="100%" stopColor={color.background} stopOpacity={0} />
+                  </LinearGradient>
+               </Defs>
+               <Rect width="100%" height="100%" fill="url(#sky-shadow)" />
+            </Svg>
+         ) : null}
       </View>
    );
 }
+
+const styles = StyleSheet.create({ city: { width: '100%', height: '100%' } });

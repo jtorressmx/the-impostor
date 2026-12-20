@@ -1,17 +1,18 @@
 export const palette = {
-   'ink-950': '#0C0A10',
-   'ink-900': '#141119',
-   'ink-850': '#1A1621',
-   'ink-800': '#221D2A',
-   'ink-700': '#2F2939',
-   'ink-600': '#453D51',
-   'ink-400': '#7F768C',
-   'ink-300': '#A9A1B5',
-   bone: '#F3EEE5',
-   'bone-dim': '#D8D1C4',
-   signal: '#FF4A36',
-   'signal-soft': '#FF6A58',
-   danger: '#FF8787',
+   'ink-950': '#100C29',
+   'ink-900': '#20193F',
+   'ink-850': '#2E245B',
+   'ink-800': '#44347E',
+   'ink-700': '#5E4D99',
+   'ink-600': '#7964B9',
+   'ink-400': '#B3A3E1',
+   'ink-300': '#D5CBF4',
+   bone: '#FFFCFF',
+   'bone-dim': '#ECE6FF',
+   signal: '#FFD341',
+   'signal-soft': '#FFE683',
+   'signal-deep': '#C87B14',
+   danger: '#FF939C',
    mint: '#8FE3B9',
    gold: '#FFC35A',
    silver: '#C9CCD6',
@@ -43,6 +44,17 @@ export const curtain = {
 export const space = { xxs: 4, xs: 8, sm: 12, md: 16, lg: 20, xl: 24, xxl: 32, xxxl: 48 };
 export const radius = { control: 12, button: 16, panel: 28, pill: 999 };
 export const size = {
+   table: 800,
+   menu: 480,
+   splitMenu: 680,
+   coverRatio: 1.22,
+   menuControls: 344,
+   touch: 44,
+   menuRow: 62,
+   menuAction: 66,
+   compactHeight: 500,
+   toolbar: 52,
+   iconLarge: 26,
    icon: 20,
    iconSmall: 16,
    chip: 32,
@@ -55,14 +67,29 @@ export const size = {
    content: 960,
    sheet: 440,
 };
-export const typeSize = { label: 11, caption: 13, body: 15, action: 17, section: 22, display: 44 };
+export const typeSize = {
+   label: 11,
+   caption: 13,
+   body: 15,
+   action: 17,
+   section: 22,
+   title: 32,
+   display: 44,
+};
 export const easing = {
    entrance: [0.2, 0.8, 0.2, 1],
    pop: [0.2, 1.3, 0.4, 1],
 } as const;
 
+export const depth = {
+   outline: 1,
+   edge: 4,
+   action: 6,
+   panel: '0px 4px 0px #100929B3',
+   key: '0px 2px 0px #10092999',
+} as const;
 export const loadingMotion = { duration: 1100 } as const;
-export const screenMotion = { duration: 300, offset: space.xs } as const;
+export const screenMotion = { duration: 350, offset: space.md, stagger: 85, tap: 180 } as const;
 
 export const motion = {
    rise: { label: 'Ascenso', duration: 450, offset: 14 },
