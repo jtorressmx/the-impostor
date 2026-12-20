@@ -12,6 +12,7 @@ import type { GameData, Round } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
 import { Action, IconAction, layout, Page } from '../ui/components';
+import { GamePiece } from '../ui/GamePiece';
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, PlusIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
 import { QuitButton } from './RoundControls';
@@ -176,7 +177,7 @@ function PackageChoices({
          {familyPackage ? (
             <PackageOption
                pack={familyPackage}
-               description="Palabras conocidas para todas las edades. Se juega sin otros paquetes."
+               description="Para todas las edades. Se juega por separado."
                checked={selected.includes(FAMILY_PACKAGE_ID)}
                onToggle={() => onChange(togglePackageSelection(selected, FAMILY_PACKAGE_ID))}
             />
@@ -261,18 +262,19 @@ function PackageOption({
             styles.package,
             grid && styles.gridPackage,
             checked && styles.selected,
-            pressed && styles.pressed,
+            pressed && layout.pressed,
          ]}
       >
-         <View style={styles.packageHeading}>
-            <Text face="sans700" style={[styles.packageName, !grid && styles.familyTitle]}>
+         <GamePiece packageId={pack.id} side={size.primaryButton} />
+         <View style={!grid && styles.familyCopy}>
+            <Text face="sans700" style={grid ? styles.packageName : styles.familyTitle}>
                {pack.name}
             </Text>
-            <View style={styles.selectionMark}>
-               {checked ? <CheckIcon size={size.icon} color={color.accent} /> : null}
-            </View>
+            {description ? <Text style={styles.description}>{description}</Text> : null}
          </View>
-         {description ? <Text style={styles.description}>{description}</Text> : null}
+         <View style={[styles.selectionMark, grid && styles.corner]}>
+            {checked ? <CheckIcon size={size.icon} color={color.accent} /> : null}
+         </View>
       </Pressable>
    );
 }
@@ -280,7 +282,7 @@ function PackageOption({
 const styles = StyleSheet.create({
    publicHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
    header: { minHeight: size.primaryButton },
-   title: { fontSize: typeSize.display, letterSpacing: -1 },
+   title: { fontSize: typeSize.title, letterSpacing: -1 },
    sectionHeader: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -291,6 +293,8 @@ const styles = StyleSheet.create({
    packages: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
    package: {
       minHeight: size.button * 2,
+      flexDirection: 'row',
+      alignItems: 'center',
       padding: space.md,
       justifyContent: 'center',
       gap: space.sm,
@@ -299,12 +303,18 @@ const styles = StyleSheet.create({
       borderRadius: radius.control,
       backgroundColor: color.card,
    },
-   gridPackage: { width: '48%', flexGrow: 1, flexBasis: '46%' },
-   packageHeading: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-   packageName: { flex: 1, fontSize: typeSize.action },
+   gridPackage: {
+      flexDirection: 'column',
+      justifyContent: 'flex-start',
+      width: '48%',
+      flexGrow: 1,
+      flexBasis: '46%',
+   },
+   familyCopy: { flex: 1, gap: space.xs },
+   packageName: { textAlign: 'center', fontSize: typeSize.action },
    familyTitle: { fontSize: typeSize.section },
    description: { color: color.muted, fontSize: typeSize.body },
    selectionMark: { width: size.icon, height: size.icon },
    selected: { borderColor: color.accent },
-   pressed: { backgroundColor: color.surface },
+   corner: { position: 'absolute', top: space.sm, right: space.sm },
 });
