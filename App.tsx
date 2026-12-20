@@ -8,12 +8,11 @@ import {
    SafeAreaView,
 } from 'react-native-safe-area-context';
 
-import civilExit from './src/assets/adios_civil.png';
-import impostorExit from './src/assets/adios_impostor.png';
-import civilWin from './src/assets/civiles_ganan.png';
-import impostorWin from './src/assets/impostores_ganan.png';
+import city from './src/assets/ciudad.png';
+import portrait from './src/assets/ciudad_vertical.png';
+import logo from './src/assets/impostor.png';
+import pieces from './src/assets/piezas.png';
 import cover from './src/assets/portada.png';
-import group from './src/assets/todos_felices.png';
 import { getPackages } from './src/game/categories';
 import type { GameAction } from './src/game/state';
 import type { GameState } from './src/game/types';
@@ -29,10 +28,10 @@ import { SetupScreen } from './src/screens/SetupScreen';
 import { VoteScreen } from './src/screens/VotingScreens';
 import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
 import { GameBackdrop } from './src/ui/GameBackdrop';
-import { color } from './src/ui/theme';
 import { PresentationProvider, PresentationViewport, usePresentation } from './src/ui/Presentation';
+import { color } from './src/ui/theme';
 
-const startupAssets = [cover, group, civilWin, impostorWin, civilExit, impostorExit].filter(
+const startupAssets = [cover, logo, city, portrait, pieces].filter(
    (source): source is number => typeof source === 'number'
 );
 const splashRetention = preventAutoHideAsync().then(Boolean, () => false);
@@ -114,8 +113,9 @@ function GameStartup(): ReactElement {
    const fontsPending = useThemeFontsPending();
    const [assets, assetError] = useAssets(startupAssets);
    const [layoutReady, setLayoutReady] = useState(false);
-   const startupReady =
-      state !== null && !fontsPending && (assets !== undefined || assetError !== undefined);
+   const [useFallback, setUseFallback] = useState(false);
+   const resourcesReady = !fontsPending && (assets !== undefined || assetError !== undefined);
+   const startupReady = state !== null && (resourcesReady || useFallback);
    const [quitOpen, setQuitOpen] = useState(false);
    const phase = state?.match?.phase.kind;
    const rankingOpen = state?.rankingOpen;
@@ -124,7 +124,13 @@ function GameStartup(): ReactElement {
       phase === 'vote' || phase === 'debate' || phase === 'result' || phase === 'ready';
 
    useEffect(() => {
-      if (!startupReady || !layoutReady) return;
+      if (resourcesReady) return;
+      const timeout = setTimeout(() => setUseFallback(true), 2500);
+      return () => clearTimeout(timeout);
+   }, [resourcesReady]);
+
+   useEffect(() => {
+      if (!layoutReady) return;
       let active = true;
       const frame = requestAnimationFrame(() => {
          void splashRetention.then((held) => {
@@ -135,7 +141,7 @@ function GameStartup(): ReactElement {
          active = false;
          cancelAnimationFrame(frame);
       };
-   }, [layoutReady, startupReady]);
+   }, [layoutReady]);
 
    useEffect(() => {
       if (Platform.OS !== 'android') return;
