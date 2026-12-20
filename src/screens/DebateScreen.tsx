@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Line } from 'react-native-svg';
 
 import { formatTime, matchStatus } from '../game/rules';
@@ -10,9 +10,10 @@ import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
 import { Action, Eyebrow, IconAction, layout, Page } from '../ui/components';
 import { ExpulsionIllustration } from '../ui/GameIllustration';
-import { ArrowRightIcon, ArrowLeftIcon, BulbIcon } from '../ui/icons/UiIcons';
-import { color, radius, space } from '../ui/theme';
+import { ArrowLeftIcon, ArrowRightIcon, BulbIcon } from '../ui/icons/UiIcons';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
+import { Entrance } from '../ui/ScreenTransition';
+import { color, radius, space } from '../ui/theme';
 import { GuessScreen, PlayerChoice, QuitButton, ResultCountdown } from './RoundControls';
 import { VoteTimer } from './VoteTimer';
 
@@ -43,6 +44,8 @@ type Props = { match: Match; phase: Debate; dispatch: (action: GameAction) => vo
  */
 export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    const { rotated } = usePresentation();
+   const { height } = useWindowDimensions();
+   const compact = rotated && height < size.compactHeight;
    const [guessOpen, setGuessOpen] = useState(false);
    const { round, expelled } = match;
    const clock = useDebateClock(round, phase);
@@ -128,13 +131,13 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                      <Text style={styles.timerMuted}>Empieza</Text>
                      <Text
                         face="sans800"
-                        style={[styles.starterName, rotated && styles.compactName]}
+                        style={[styles.starterName, compact && styles.compactName]}
                      >
                         {starter.name}
                      </Text>
                   </View>
                ) : null}
-               <View style={[styles.ring, rotated && styles.compactRing]}>
+               <Entrance variant="pop" style={[styles.ring, compact && styles.compactRing]}>
                   <Svg width="100%" height="100%" viewBox="0 0 280 280" aria-hidden>
                      <G rotation={-90} origin="140, 140">
                         {ticks.map(({ index, x1, y1, x2, y2, width }) => (
@@ -186,14 +189,14 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                         face="mono600"
                         style={[
                            styles.clock,
-                           rotated && styles.compactClock,
+                           compact && styles.compactClock,
                            (clock.timeUp || clock.urgent) && styles.danger,
                         ]}
                      >
                         {formatTime(clock.seconds)}
                      </Text>
                   </View>
-               </View>
+               </Entrance>
                {clock.soundUnavailable ? (
                   <Text style={[layout.muted, styles.timerMuted]}>
                      La alerta sonora no está disponible.
@@ -405,7 +408,7 @@ const styles = StyleSheet.create({
    ring: { width: 236, height: 236 },
    timeFace: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 6 },
    clock: { fontSize: 56, letterSpacing: -2, lineHeight: 64, color: color.text },
-   danger: { color: color.accent },
+   danger: { color: color.danger },
    success: { color: color.success },
    actions: { marginTop: 'auto', paddingTop: space.lg, gap: space.sm },
    pickerHeader: {

@@ -18,10 +18,11 @@ import {
    Panel,
 } from '../ui/components';
 import { GameIllustration } from '../ui/GameIllustration';
-import { ArrowLeftIcon, CloseIcon } from '../ui/icons/UiIcons';
-import { color, radius, space } from '../ui/theme';
+import { GamePiece } from '../ui/GamePiece';
+import { ArrowLeftIcon, CheckIcon, CloseIcon } from '../ui/icons/UiIcons';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
 import { Entrance, ScreenTransition } from '../ui/ScreenTransition';
+import { color, radius, space } from '../ui/theme';
 
 /**
  * Prompts the player to confirm leaving the active round.
@@ -120,7 +121,6 @@ export function PlayerChoice({
             const multiple = typeof selected === 'object' && selected !== null;
             const checked = multiple ? selected.includes(id) : id === selected;
             const disabled = expelled?.includes(id) ?? false;
-            const initial = Array.from(name.trim())[0]?.toLocaleUpperCase('es');
             return (
                <Pressable
                   key={id}
@@ -130,7 +130,7 @@ export function PlayerChoice({
                   disabled={disabled}
                   aria-checked={checked}
                   onPress={() => onSelect(id)}
-                  style={[
+                  style={({ pressed }) => [
                      styles.choice,
                      cards && styles.card,
                      tall && !rotated && styles.tall,
@@ -138,17 +138,21 @@ export function PlayerChoice({
                      cards && rotated && styles.horizontalCard,
                      checked && styles.checked,
                      disabled && styles.unavailable,
+                     pressed && !disabled && layout.pressed,
                   ]}
                >
                   {cards ? (
-                     <View aria-hidden style={[styles.avatar, checked && styles.avatarChecked]}>
-                        <Text
-                           face="sans800"
-                           style={[styles.initial, checked && styles.initialChecked]}
-                        >
-                           {initial}
-                        </Text>
-                     </View>
+                     <Entrance
+                        key={String(checked)}
+                        variant="pop"
+                        style={[styles.avatar, checked && styles.avatarChecked]}
+                     >
+                        {checked ? (
+                           <CheckIcon color={color.background} size={size.iconLarge} />
+                        ) : (
+                           <GamePiece name="player" side={size.button} />
+                        )}
+                     </Entrance>
                   ) : null}
                   <Text
                      face={cards ? 'sans700' : 'sans600'}
@@ -226,6 +230,7 @@ export function GuessScreen({
          <View style={[styles.guessBody, rotated && styles.horizontalGuessBody]}>
             <View style={[styles.guessIntro, rotated && styles.guessColumn]}>
                <GameIllustration
+                  fadeBottom
                   source={impostorWin}
                   style={rotated ? styles.horizontalGuessArt : styles.guessArt}
                />
@@ -456,16 +461,13 @@ const styles = StyleSheet.create({
       paddingVertical: space.sm,
    },
    avatar: {
-      width: 44,
-      height: 44,
+      width: size.button,
+      height: size.button,
       borderRadius: radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: color.raised,
    },
    avatarChecked: { backgroundColor: color.accent },
-   initial: { fontSize: 21 },
-   initialChecked: { color: color.background },
    unavailable: { opacity: 0.45 },
    checked: { borderColor: color.accent, backgroundColor: color.accentSurface },
    name: { fontSize: 19, textAlign: 'center' },
