@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemeText as Text } from '../theme/fonts';
 import { loadingMotion, size, space as themeSpace } from '../theme/tokens';
@@ -35,7 +36,7 @@ export function LoadingScreen(): ReactElement {
    }, [progress, reduced]);
 
    return (
-      <View style={styles.screen}>
+      <SafeAreaView style={styles.screen}>
          <View style={styles.content}>
             <GameCover artHeight={Math.min(312, Math.max(112, height * 0.36))} />
             <View
@@ -68,7 +69,7 @@ export function LoadingScreen(): ReactElement {
                </Text>
             </View>
          </View>
-      </View>
+      </SafeAreaView>
    );
 }
 

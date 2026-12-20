@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import impostorWin from '../assets/impostores_ganan.png';
 import { COUNTDOWN_SECONDS } from '../game/rules';
@@ -20,7 +21,7 @@ import { GameIllustration } from '../ui/GameIllustration';
 import { ArrowLeftIcon, CloseIcon } from '../ui/icons/UiIcons';
 import { color, radius, space } from '../ui/theme';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
-import { ScreenTransition } from '../ui/ScreenTransition';
+import { Entrance, ScreenTransition } from '../ui/ScreenTransition';
 
 /**
  * Prompts the player to confirm leaving the active round.
@@ -363,22 +364,26 @@ function CountdownFace({
    const { height, width } = useWindowDimensions();
    const countSize = Math.min(240, width * 0.6, Math.max(96, height * 0.3));
    return (
-      <ScreenTransition>
-         <View style={styles.countdown}>
-            <Text style={styles.timerMuted}>{label}</Text>
-            <Text accessibilityRole="header" face="sans800" style={styles.countName}>
-               {name}
-            </Text>
-            <Text
-               accessibilityRole="timer"
-               accessibilityLiveRegion="polite"
-               face="sans800"
-               style={[styles.count, { fontSize: countSize, lineHeight: countSize * 1.1 }]}
-            >
-               {seconds}
-            </Text>
-         </View>
-      </ScreenTransition>
+      <SafeAreaView style={styles.countdownSurface}>
+         <ScreenTransition>
+            <View style={styles.countdown}>
+               <Text style={styles.timerMuted}>{label}</Text>
+               <Text accessibilityRole="header" face="sans800" style={styles.countName}>
+                  {name}
+               </Text>
+               <Entrance key={seconds} variant="pop">
+                  <Text
+                     accessibilityRole="timer"
+                     accessibilityLiveRegion="polite"
+                     face="sans800"
+                     style={[styles.count, { fontSize: countSize, lineHeight: countSize * 1.1 }]}
+                  >
+                     {seconds}
+                  </Text>
+               </Entrance>
+            </View>
+         </ScreenTransition>
+      </SafeAreaView>
    );
 }
 
@@ -405,6 +410,7 @@ const styles = StyleSheet.create({
    },
    guessTitle: { fontSize: typeSize.display, textAlign: 'center' },
    guessQuestion: { fontSize: typeSize.section },
+   countdownSurface: { flex: 1, backgroundColor: color.shade },
    countdown: {
       flex: 1,
       alignItems: 'center',
@@ -413,7 +419,7 @@ const styles = StyleSheet.create({
       padding: space.lg,
    },
    count: {
-      color: color.text,
+      color: color.accent,
       textAlign: 'center',
       marginTop: space.md,
       fontVariant: ['tabular-nums'],

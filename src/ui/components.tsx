@@ -20,18 +20,20 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { ThemeText as Text, useInputFont } from '../theme/fonts';
-import { size, space as spacing, typeSize } from '../theme/tokens';
+import { depth, screenMotion, size, space as spacing, typeSize } from '../theme/tokens';
+import { GamePiece, type PieceName } from './GamePiece';
 import type { IconComponent } from './icons/base';
 import { CloseIcon } from './icons/UiIcons';
+import { ScreenTransition } from './ScreenTransition';
 import { color, radius, space } from './theme';
 import { useReducedMotion } from './useReducedMotion';
-import { ScreenTransition } from './ScreenTransition';
 
 type PageProps = {
    children: ReactNode;
    footer?: ReactNode;
    onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
    maxWidth?: number;
+   menu?: boolean;
 };
 
 /**
@@ -40,45 +42,73 @@ type PageProps = {
  * @param props.children The scrollable content.
  * @param props.footer Actions displayed below the scrollable content, when provided.
  * @param props.onScroll Receives viewport updates while scrolling.
+ * @param props.menu Whether to keep the skyline fully visible behind the main menu.
  * @param props.maxWidth Optional maximum width for content and footer.
  * @returns The native page layout.
  */
-export function Page({ children, footer, onScroll, maxWidth = 440 }: PageProps): ReactElement {
+export function Page({
+   children,
+   footer,
+   onScroll,
+   menu = false,
+   maxWidth = size.sheet,
+}: PageProps): ReactElement {
    const { width, height } = useWindowDimensions();
-   const landscape = width > height;
+   const landscape = width > height && height < size.compactHeight;
+   const framed = !menu && width >= maxWidth + spacing.xxxl && height > size.compactHeight;
    return (
-      <ScreenTransition>
-         <KeyboardAvoidingView
-            style={styles.fill}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-         >
-            <ScrollView
-               keyboardDismissMode="on-drag"
-               keyboardShouldPersistTaps="handled"
-               onScroll={onScroll}
-               scrollEventThrottle={onScroll ? 32 : undefined}
-               contentContainerStyle={[styles.page, { maxWidth }]}
+      <SafeAreaView
+         edges={footer && !framed ? ['top', 'left', 'right'] : undefined}
+         style={[styles.fill, !menu && styles.tint, framed && styles.boardSpace]}
+      >
+         <ScreenTransition>
+            <KeyboardAvoidingView
+               style={framed ? [styles.board, { maxWidth }] : styles.fill}
+               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
-               {children}
-            </ScrollView>
-            {footer ? (
-               <View style={[styles.footer, { maxWidth }, landscape && styles.compactFooter]}>
-                  <View pointerEvents="none" style={styles.footerFade} aria-hidden>
-                     <Svg width="100%" height="100%">
-                        <Defs>
-                           <LinearGradient id="footer-glow" x1="0%" y1="0%" x2="0%" y2="100%">
-                              <Stop offset="0%" stopColor={color.background} stopOpacity={0} />
-                              <Stop offset="100%" stopColor={color.background} />
-                           </LinearGradient>
-                        </Defs>
-                        <Rect width="100%" height="100%" fill="url(#footer-glow)" />
-                     </Svg>
-                  </View>
-                  {footer}
-               </View>
-            ) : null}
-         </KeyboardAvoidingView>
-      </ScreenTransition>
+               <ScrollView
+                  showsVerticalScrollIndicator={!menu}
+                  keyboardDismissMode="on-drag"
+                  keyboardShouldPersistTaps="handled"
+                  onScroll={onScroll}
+                  scrollEventThrottle={onScroll ? 32 : undefined}
+                  contentContainerStyle={[styles.page, { maxWidth }]}
+               >
+                  {children}
+               </ScrollView>
+               {footer ? (
+                  <SafeAreaView
+                     edges={framed ? [] : ['bottom']}
+                     style={[
+                        styles.footer,
+                        { maxWidth },
+                        framed && styles.boardFooter,
+                        landscape && styles.compactFooter,
+                     ]}
+                  >
+                     {!framed ? (
+                        <View pointerEvents="none" style={styles.footerFade} aria-hidden>
+                           <Svg width="100%" height="100%">
+                              <Defs>
+                                 <LinearGradient id="footer-glow" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <Stop
+                                       offset="0%"
+                                       stopColor={color.background}
+                                       stopOpacity={0}
+                                    />
+                                    <Stop offset="100%" stopColor={color.background} />
+                                 </LinearGradient>
+                              </Defs>
+                              <Rect width="100%" height="100%" fill="url(#footer-glow)" />
+                           </Svg>
+                        </View>
+                     ) : null}
+                     {footer}
+                  </SafeAreaView>
+               ) : null}
+            </KeyboardAvoidingView>
+         </ScreenTransition>
+      </SafeAreaView>
    );
 }
 
@@ -97,7 +127,7 @@ export function Panel({ children }: PanelProps): ReactElement {
 type ActionProps = {
    label: string;
    onPress: () => void;
-   variant?: 'primary' | 'secondary' | 'light' | 'dark' | 'quiet';
+   variant?: 'play' | 'primary' | 'secondary' | 'light' | 'dark' | 'quiet';
    icon?: IconComponent;
    trailing?: boolean;
    style?: StyleProp<ViewStyle>;
@@ -132,30 +162,43 @@ export function Action({
    disabledStyle,
 }: ActionProps): ReactElement {
    const { width, height } = useWindowDimensions();
-   const landscape = width > height;
-   const primary = variant === 'primary';
+   const landscape = width > height && height < size.compactHeight;
+   const [hovered, setHovered] = useState(false);
+   const reduced = useReducedMotion();
+   const primary = variant === 'primary' || variant === 'play';
    const foreground = primary
       ? color.onPrimaryAction
       : variant === 'light'
         ? color.background
         : color.text;
-   const icon = Icon ? <Icon size={landscape ? size.iconSmall : 19} color={foreground} /> : null;
+   const icon = Icon ? (
+      <Icon
+         size={variant === 'play' ? size.iconLarge : landscape ? size.iconSmall : size.icon}
+         strokeWidth={primary ? 2.6 : 2}
+         color={foreground}
+      />
+   ) : null;
    return (
       <Pressable
          accessibilityRole="button"
          aria-pressed={selected}
+         onHoverIn={() => setHovered(true)}
+         onHoverOut={() => setHovered(false)}
          accessibilityState={{ disabled, selected }}
          disabled={disabled}
          onPress={onPress}
          style={({ pressed }) => [
             styles.action,
             primary && styles.primary,
+            variant === 'play' && styles.play,
             variant === 'quiet' && styles.quiet,
             variant === 'light' && styles.light,
             variant === 'dark' && styles.dark,
             style,
             landscape && styles.compactAction,
             selected && styles.selected,
+            Platform.OS === 'web' && !reduced && hoverTransition,
+            hovered && !disabled && styles.hovered,
             disabled && styles.disabled,
             disabled && disabledStyle,
             pressed && (primary ? styles.primaryPressed : styles.pressed),
@@ -166,6 +209,7 @@ export function Action({
             style={[
                styles.actionText,
                primary && styles.primaryText,
+               variant === 'play' && styles.playText,
                landscape && styles.compactActionText,
                { color: foreground },
             ]}
@@ -177,36 +221,42 @@ export function Action({
    );
 }
 
-type IconActionProps = {
+type IconActionProps = (
+   { icon: IconComponent; piece?: never } | { piece: PieceName; icon?: never }
+) & {
    label: string;
-   icon: IconComponent;
    onPress: () => void;
    ink?: string;
    disabled?: boolean;
    framed?: boolean;
+   large?: boolean;
 };
 
 /**
  * Provides an accessible icon-only action.
  * @param props The icon button configuration.
  * @param props.label The accessible action name.
- * @param props.icon The prototype vector displayed in the button.
+ * @param props.icon The line icon displayed in the button.
+ * @param props.piece The illustrated game icon for a menu shortcut.
  * @param props.onPress Runs on activation.
  * @param props.ink An optional icon color.
  * @param props.disabled Whether the control is unavailable.
- * @param props.framed Whether to show a bordered circular surface.
+ * @param props.framed Whether to show a bordered surface.
+ * @param props.large Whether to use the main menu size.
  * @returns The icon button.
  */
 export function IconAction({
    label,
    icon: Icon,
+   piece,
    onPress,
    ink = color.muted,
    disabled,
    framed,
+   large,
 }: IconActionProps): ReactElement {
    const { width, height } = useWindowDimensions();
-   const landscape = width > height;
+   const landscape = width > height && height < size.compactHeight;
    return (
       <Pressable
          accessibilityRole="button"
@@ -217,12 +267,20 @@ export function IconAction({
          style={({ pressed }) => [
             styles.iconAction,
             framed && styles.iconFrame,
+            large && styles.largeIconAction,
             landscape && styles.compactIconAction,
             disabled && styles.disabled,
             pressed && styles.pressed,
          ]}
       >
-         <Icon size={landscape ? size.iconSmall : size.icon} color={ink} />
+         {Icon ? (
+            <Icon
+               size={landscape ? size.iconSmall : large ? size.iconLarge : size.icon}
+               color={ink}
+            />
+         ) : (
+            <GamePiece name={piece} side={landscape ? size.icon : size.chip} />
+         )}
       </Pressable>
    );
 }
@@ -376,6 +434,8 @@ export function Sheet({ title, onClose, children, bottom = false }: SheetProps):
    const reduced = useReducedMotion();
    return (
       <Modal
+         statusBarTranslucent
+         navigationBarTranslucent
          transparent
          animationType={reduced ? 'none' : bottom ? 'slide' : 'fade'}
          onRequestClose={onClose}
@@ -386,7 +446,7 @@ export function Sheet({ title, onClose, children, bottom = false }: SheetProps):
          >
             <Pressable accessible={false} onPress={onClose} style={StyleSheet.absoluteFill} />
             <SafeAreaView
-               edges={['bottom']}
+               edges={['bottom', 'left', 'right']}
                style={[styles.sheet, wide && styles.centerSheet]}
                accessibilityViewIsModal
             >
@@ -443,6 +503,7 @@ export function ConfirmationSheet({
 export const layout = StyleSheet.create({
    fill: { flex: 1 },
    stack: { gap: space.sm },
+   pressed: { backgroundColor: color.raised },
    row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
    spread: {
       flexDirection: 'row',
@@ -457,7 +518,33 @@ export const layout = StyleSheet.create({
    error: { color: color.danger, fontSize: 14, lineHeight: 20 },
 });
 
+const hoverTransition = {
+   transitionProperty: 'opacity',
+   transitionDuration: `${screenMotion.tap}ms`,
+   opacity: 1,
+};
 const styles = StyleSheet.create({
+   hovered: { opacity: 0.9 },
+   boardSpace: { paddingVertical: space.xl, backgroundColor: color.scrim },
+   board: {
+      width: '100%',
+      alignSelf: 'center',
+      maxHeight: '100%',
+      flexShrink: 1,
+      overflow: 'hidden',
+      backgroundColor: color.window,
+      borderWidth: depth.outline,
+      borderColor: color.outline,
+      borderRadius: radius.panel,
+      boxShadow: depth.panel,
+      paddingTop: space.sm,
+   },
+   boardFooter: {
+      backgroundColor: color.surface,
+      borderTopWidth: depth.outline,
+      borderColor: color.border,
+   },
+   tint: { backgroundColor: color.shade },
    compactFooter: { paddingVertical: spacing.xs, gap: spacing.xxs },
    compactAction: {
       minHeight: size.chip,
@@ -466,6 +553,7 @@ const styles = StyleSheet.create({
       gap: spacing.xxs,
    },
    compactActionText: { fontSize: typeSize.caption },
+   largeIconAction: { width: size.toolbar, height: size.toolbar },
    compactIconAction: { width: size.chip, height: size.chip },
    fill: { flex: 1 },
    page: {
@@ -474,12 +562,12 @@ const styles = StyleSheet.create({
       paddingBottom: space.lg,
       gap: space.md,
       width: '100%',
-      maxWidth: 440,
+      maxWidth: size.sheet,
       alignSelf: 'center',
    },
    footer: {
       width: '100%',
-      maxWidth: 440,
+      maxWidth: size.sheet,
       alignSelf: 'center',
       paddingHorizontal: space.lg,
       paddingVertical: space.md,
@@ -498,13 +586,19 @@ const styles = StyleSheet.create({
       gap: space.sm,
    },
    iconAction: {
-      width: 44,
-      height: 44,
+      width: size.touch,
+      height: size.touch,
       borderRadius: radius.pill,
       alignItems: 'center',
       justifyContent: 'center',
    },
-   iconFrame: { borderWidth: 1, borderColor: color.border, backgroundColor: color.card },
+   iconFrame: {
+      borderWidth: depth.outline,
+      borderColor: color.border,
+      backgroundColor: color.glass,
+      borderRadius: radius.control,
+      boxShadow: depth.key,
+   },
    action: {
       minHeight: 48,
       flexDirection: 'row',
@@ -521,10 +615,13 @@ const styles = StyleSheet.create({
    primary: {
       borderColor: color.primaryAction,
       backgroundColor: color.primaryAction,
-      minHeight: 56,
+      minHeight: size.primaryButton,
+      borderBottomColor: color.primaryEdge,
+      borderBottomWidth: depth.edge,
    },
+   play: { minHeight: size.menuAction, borderBottomWidth: depth.action, gap: space.inset },
    primaryPressed: {
-      borderColor: color.primaryActionPressed,
+      borderBottomColor: color.primaryEdge,
       backgroundColor: color.primaryActionPressed,
    },
    light: { backgroundColor: color.text, borderColor: color.text, minHeight: 56 },
@@ -541,6 +638,7 @@ const styles = StyleSheet.create({
       flexShrink: 1,
    },
    primaryText: { fontWeight: '800' },
+   playText: { fontSize: typeSize.section, letterSpacing: 0.4 },
    input: {
       minHeight: 48,
       paddingHorizontal: space.md,
@@ -556,9 +654,11 @@ const styles = StyleSheet.create({
    centerModal: { justifyContent: 'center' },
    centerSheet: { borderRadius: radius.panel },
    sheet: {
+      borderWidth: depth.outline,
+      borderColor: color.border,
       maxHeight: '88%',
       width: '100%',
-      maxWidth: 440,
+      maxWidth: size.sheet,
       alignSelf: 'center',
       padding: space.lg,
       borderTopLeftRadius: radius.panel,

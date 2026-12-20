@@ -158,41 +158,39 @@ function GameStartup(): ReactElement {
    return (
       <PresentationViewport enabled={landscapeAllowed}>
          <View style={styles.surface} onLayout={() => setLayoutReady(true)}>
-            {!rotated ? <GameBackdrop /> : null}
-            <SafeAreaView
-               style={styles.content}
-               edges={rotated ? ['left', 'right', 'bottom'] : phase === 'reveal' ? [] : undefined}
-            >
-               <StatusBar barStyle="light-content" hidden={rotated && landscapeAllowed} />
-               <View style={styles.content}>
-                  {rotated ? <GameBackdrop /> : null}
-                  {storageError ? (
-                     <ThemeText accessibilityRole="alert" style={styles.notice}>
-                        El guardado local no está disponible. Puedes seguir jugando.
-                     </ThemeText>
-                  ) : null}
-                  {assetError ? (
-                     <ThemeText accessibilityRole="alert" style={styles.notice}>
-                        Algunas imágenes no están disponibles. Puedes seguir jugando.
-                     </ThemeText>
-                  ) : null}
-                  {state && startupReady ? (
-                     <GameScreen state={state} dispatch={dispatch} save={save} />
-                  ) : (
-                     <LoadingScreen />
-                  )}
-                  {quitOpen ? (
-                     <QuitConfirmation
-                        bottom={phase === 'reveal'}
-                        onClose={() => setQuitOpen(false)}
-                        onConfirm={() => {
-                           setQuitOpen(false);
-                           dispatch({ type: 'quit' });
-                        }}
-                     />
-                  ) : null}
-               </View>
-            </SafeAreaView>
+            <GameBackdrop />
+            <StatusBar barStyle="light-content" hidden={rotated && landscapeAllowed} />
+            <View style={styles.content}>
+               {storageError || assetError ? (
+                  <SafeAreaView edges={['top']} style={styles.noticeArea}>
+                     {storageError ? (
+                        <ThemeText accessibilityRole="alert" style={styles.notice}>
+                           El guardado local no está disponible. Puedes seguir jugando.
+                        </ThemeText>
+                     ) : null}
+                     {assetError ? (
+                        <ThemeText accessibilityRole="alert" style={styles.notice}>
+                           Algunas imágenes no están disponibles. Puedes seguir jugando.
+                        </ThemeText>
+                     ) : null}
+                  </SafeAreaView>
+               ) : null}
+               {state && startupReady ? (
+                  <GameScreen state={state} dispatch={dispatch} save={save} />
+               ) : (
+                  <LoadingScreen />
+               )}
+               {quitOpen ? (
+                  <QuitConfirmation
+                     bottom={phase === 'reveal'}
+                     onClose={() => setQuitOpen(false)}
+                     onConfirm={() => {
+                        setQuitOpen(false);
+                        dispatch({ type: 'quit' });
+                     }}
+                  />
+               ) : null}
+            </View>
          </View>
       </PresentationViewport>
    );
@@ -217,5 +215,6 @@ export default function App(): ReactElement {
 const styles = StyleSheet.create({
    surface: { flex: 1, backgroundColor: color.background },
    content: { flex: 1, overflow: 'hidden' },
-   notice: { padding: 8, textAlign: 'center', backgroundColor: color.surface },
+   noticeArea: { backgroundColor: color.surface },
+   notice: { padding: 8, textAlign: 'center' },
 });
