@@ -1,5 +1,5 @@
 import { type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import civilWin from '../assets/civiles_ganan.png';
 import impostorWin from '../assets/impostores_ganan.png';
@@ -10,9 +10,11 @@ import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
 import { Action, Eyebrow, layout, Page, Panel } from '../ui/components';
 import { GameIllustration } from '../ui/GameIllustration';
-import { ArrowRightIcon, MaskIcon } from '../ui/icons/UiIcons';
-import { color, radius, space } from '../ui/theme';
+import { GamePiece } from '../ui/GamePiece';
+import { ArrowLeftIcon, ArrowRightIcon } from '../ui/icons/UiIcons';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
+import { Entrance } from '../ui/ScreenTransition';
+import { color, radius, space } from '../ui/theme';
 
 type Props = {
    data: GameData;
@@ -68,6 +70,8 @@ function reasonText(match: Match, end: RoundEnd): string {
 export function ResultScreen({ data, match, end, dispatch }: Props): ReactElement {
    const { rotated } = usePresentation();
    const { round } = match;
+   const { height } = useWindowDimensions();
+   const compact = rotated && height < size.compactHeight;
    const RankingPanel = rotated ? View : Panel;
    const leaders = standings(data).filter(({ id }) =>
       round.players.some((player) => player.id === id)
@@ -96,43 +100,59 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
             />
          }
       >
-         <View style={[layout.spread, rotated && styles.horizontalHeader]}>
+         <View style={layout.spread}>
+            {!complete ? (
+               <Action
+                  variant="quiet"
+                  label="Volver al inicio"
+                  icon={ArrowLeftIcon}
+                  onPress={() => dispatch({ type: 'quit' })}
+               />
+            ) : null}
             <PresentationControls />
          </View>
          <View style={rotated && styles.columns}>
             <View style={rotated && styles.column}>
-               <View style={[styles.outcome, rotated && styles.compactOutcome]}>
-                  <GameIllustration
-                     source={civiliansWin ? civilWin : impostorWin}
-                     fadeBottom
-                     style={rotated && styles.compactArt}
-                  />
+               <View
+                  style={[
+                     styles.outcome,
+                     rotated && styles.wideOutcome,
+                     compact && styles.compactOutcome,
+                  ]}
+               >
+                  <Entrance variant="pop" style={compact ? styles.compactArt : styles.art}>
+                     <GameIllustration
+                        fadeBottom={!civiliansWin}
+                        source={civiliansWin ? civilWin : impostorWin}
+                        style={compact && styles.compactArt}
+                     />
+                  </Entrance>
                   <View style={styles.outcomeText}>
                      <Text
                         accessibilityRole="header"
                         face="sans800"
-                        style={[styles.title, rotated && styles.compactTitle]}
+                        style={[styles.title, compact && styles.compactTitle]}
                      >
                         {title}
                      </Text>
-                     <Text style={[layout.muted, styles.reason, rotated && styles.compactReason]}>
+                     <Text style={[layout.muted, styles.reason, compact && styles.compactReason]}>
                         {reasonText(match, end)}
                      </Text>
                   </View>
                </View>
-               <View style={[styles.secret, rotated && styles.compactSecret]}>
+               <Entrance order={2} style={[styles.secret, compact && styles.compactSecret]}>
                   <Eyebrow>La palabra secreta es</Eyebrow>
                   <Text face="sans800" style={styles.word}>
                      {round.word}
                   </Text>
-               </View>
+               </Entrance>
                {!civiliansWin ? (
                   <View style={styles.detailSection}>
                      <Eyebrow>{impostors.length === 1 ? 'Impostor' : 'Impostores'}</Eyebrow>
                      <View style={layout.wrap}>
                         {impostors.map(({ id, name }) => (
                            <View key={id} style={[styles.pill, styles.impostorPill]}>
-                              <MaskIcon size={16} color={color.danger} />
+                              <GamePiece name="impostor" side={size.iconLarge} />
                               <Text face="sans600" style={styles.impostor}>
                                  {name}
                               </Text>
@@ -164,7 +184,7 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
                            Rondas completadas {data.completedRounds}/{data.setup.roundLimit}
                         </Text>
                      ) : null}
-                     <RankingSummary leaders={leaders} compact={rotated} />
+                     <RankingSummary leaders={leaders} compact={compact} />
                   </RankingPanel>
                ) : null}
             </View>
@@ -224,7 +244,6 @@ function RankingSummary({
 }
 
 const styles = StyleSheet.create({
-   horizontalHeader: { justifyContent: 'flex-end', minHeight: size.button },
    horizontalAction: { alignSelf: 'flex-end', width: '48%' },
    outcomeText: { flexShrink: 1, gap: space.sm, alignItems: 'center' },
    compactTitle: { fontSize: typeSize.section, lineHeight: size.chip, letterSpacing: 0 },
@@ -233,17 +252,16 @@ const styles = StyleSheet.create({
    compactRankingRow: { minHeight: size.chip, paddingVertical: space.xs },
    detailSection: { gap: space.sm },
    columns: {
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: color.border,
-      paddingTop: space.md,
       flexDirection: 'row',
-      alignItems: 'flex-start',
+      alignItems: 'center',
       gap: space.lg,
    },
    column: { flex: 1, minWidth: 0 },
    resultDetails: { gap: space.md },
    rankingSeparation: { marginTop: space.xl },
+   wideOutcome: { marginTop: 0, paddingVertical: space.sm },
    compactOutcome: { flexDirection: 'row', paddingVertical: 0, marginTop: 0 },
+   art: { width: '100%' },
    compactArt: { height: size.swatch + size.chip, width: size.swatch + size.chip },
    compactSecret: { paddingVertical: space.sm },
    rankingTitle: { fontSize: typeSize.section },
@@ -262,7 +280,7 @@ const styles = StyleSheet.create({
    title: { fontSize: 32, lineHeight: 36, letterSpacing: -0.8, textAlign: 'center' },
    reason: { maxWidth: 310, textAlign: 'center' },
    secret: { alignItems: 'center', gap: space.sm, paddingVertical: space.xl },
-   word: { fontSize: typeSize.display, textAlign: 'center', width: '100%' },
+   word: { color: color.accent, fontSize: typeSize.display, textAlign: 'center', width: '100%' },
    pill: {
       alignSelf: 'flex-start',
       flexDirection: 'row',
