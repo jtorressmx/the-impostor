@@ -1,12 +1,5 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import {
-   Animated,
-   PanResponder,
-   Platform,
-   StyleSheet,
-   useWindowDimensions,
-   View,
-} from 'react-native';
+import { Animated, PanResponder, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -14,14 +7,15 @@ import coverArt from '../assets/portada.png';
 import type { GameAction } from '../game/state';
 import type { Round, RoundPhase } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
-import { curtain } from '../theme/tokens';
+import { curtain, screenMotion, size, typeSize } from '../theme/tokens';
 import { Action } from '../ui/components';
 import { Starlight } from '../ui/GameBackdrop';
 import { GameIllustration } from '../ui/GameIllustration';
-import { ArrowRightIcon, ChevronDownIcon, MaskIcon, UsersIcon } from '../ui/icons/UiIcons';
+import { ArrowRightIcon, ChevronDownIcon } from '../ui/icons/UiIcons';
+import { GamePiece } from '../ui/GamePiece';
+import { Entrance } from '../ui/ScreenTransition';
 import { color, radius, space } from '../ui/theme';
 import { useReducedMotion } from '../ui/useReducedMotion';
-import { ScreenTransition } from '../ui/ScreenTransition';
 import { QuitButton } from './RoundControls';
 
 type RevealPhase = Extract<RoundPhase, { kind: 'reveal' }>;
@@ -40,53 +34,49 @@ const webTouch =
  */
 export function RevealScreen({ round, phase, dispatch }: Props): ReactElement {
    const player = round.players[phase.index];
+   const [dragging, setDragging] = useState(false);
    const next = round.players[phase.index + 1];
    const insets = useSafeAreaInsets();
    return (
-      <ScreenTransition>
-         <View style={styles.screen}>
-            <RoleCard key={player.id} round={round} phase={phase} dispatch={dispatch} />
-            <View
-               pointerEvents="box-none"
-               style={[styles.layer, { top: insets.top, left: insets.left, right: insets.right }]}
-            >
-               <View pointerEvents="box-none" style={styles.topActions}>
-                  <QuitButton dispatch={dispatch} bottom />
-               </View>
-            </View>
-            {
-               <View
-                  pointerEvents="box-none"
-                  style={[
-                     styles.layer,
-                     { bottom: insets.bottom, left: insets.left, right: insets.right },
-                  ]}
-               >
-                  <View pointerEvents="box-none" style={styles.bottomActions}>
-                     {!phase.seen ? (
-                        <Text face="sans600" style={styles.nextHint}>
-                           Desliza hacia arriba para ver tu palabra
-                        </Text>
-                     ) : next ? (
-                        <Text face="sans600" style={styles.nextHint}>
-                           Pasar al siguiente jugador
-                        </Text>
-                     ) : null}
-                     <Action
-                        disabled={!phase.seen}
-                        label={next ? 'Jugador siguiente' : 'Comenzar partida'}
-                        icon={ArrowRightIcon}
-                        trailing
-                        variant={next ? 'light' : 'primary'}
-                        style={styles.nextAction}
-                        disabledStyle={styles.nextActionDisabled}
-                        onPress={() => dispatch({ type: 'next-role', now: Date.now() })}
-                     />
-                  </View>
-               </View>
-            }
+      <View style={styles.screen}>
+         <RoleCard
+            key={player.id}
+            dragging={dragging}
+            setDragging={setDragging}
+            round={round}
+            phase={phase}
+            dispatch={dispatch}
+         />
+         <View style={[styles.bottomActions, { paddingBottom: insets.bottom + space.lg }]}>
+            <Text face="sans600" style={styles.nextHint}>
+               {dragging
+                  ? 'Suelta para ocultar tu carta'
+                  : !phase.seen
+                    ? 'Mira tu carta sin que nadie más la vea'
+                    : phase.visible
+                      ? 'Tu carta se ocultará en unos segundos'
+                      : next
+                        ? `Pasa el celular a ${next.name}`
+                        : 'Todos han visto su carta'}
+            </Text>
+            <Action
+               disabled={!phase.seen || dragging || phase.visible}
+               label={next ? 'Siguiente jugador' : 'Comenzar partida'}
+               icon={ArrowRightIcon}
+               trailing
+               variant="primary"
+               onPress={() => dispatch({ type: 'next-role', now: Date.now() })}
+            />
          </View>
-      </ScreenTransition>
+         <View
+            style={[
+               styles.topActions,
+               { top: insets.top + space.xs, right: insets.right + space.sm },
+            ]}
+         >
+            <QuitButton dispatch={dispatch} bottom />
+         </View>
+      </View>
    );
 }
 
@@ -95,24 +85,28 @@ export function RevealScreen({ round, phase, dispatch }: Props): ReactElement {
  * @param props The secret data and visibility controls.
  * @param props.round The role assignments and word.
  * @param props.phase The current card holder and visibility.
+ * @param props.dragging Whether the player is lifting the cover.
+ * @param props.setDragging Updates the handoff controls during a gesture.
  * @param props.dispatch Receives a request to reveal or hide the current card.
  * @returns The swipeable card with keyboard and screen-reader activation.
  */
-function RoleCard({ round, phase, dispatch }: Props): ReactElement {
+function RoleCard({
+   round,
+   phase,
+   dispatch,
+   dragging,
+   setDragging,
+}: Props & { dragging: boolean; setDragging: (active: boolean) => void }): ReactElement {
    const reduced = useReducedMotion();
-   const insets = useSafeAreaInsets();
-   const { height } = useWindowDimensions();
-   const liftDistance = height * 0.75;
+   const [liftDistance, setLiftDistance] = useState(0);
    const [lift] = useState(() => new Animated.Value(0));
    const [secretHeight, setSecretHeight] = useState(0);
    const [wordEdge, setWordEdge] = useState(0);
    const { visible, index, seen } = phase;
    const player = round.players[index];
    const impostor = round.impostorIds.includes(player.id);
-   const roleColor = impostor ? color.accent : color.text;
-   const RoleIcon = impostor ? MaskIcon : UsersIcon;
-   const [prompt, setPrompt] = useState(false);
-   const [arrival] = useState(() => new Animated.Value(index > 0 && !reduced ? 0 : 1));
+   const roleColor = impostor ? color.danger : color.accent;
+   const insets = useSafeAreaInsets();
    const showsHint = impostor && round.impostorHint && !!round.hint;
    const wordSize = round.word.length <= 6 ? 56 : round.word.length <= 9 ? 46 : 36;
    const secretLabel = [
@@ -122,26 +116,11 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
       .filter(Boolean)
       .join('. ');
    const actionLabel = visible ? 'Ocultar carta' : `Revelar la carta de ${player.name}`;
+   /**
+    * Toggles the current card through an accessible action. Takes no input.
+    * @returns Nothing.
+    */
    const onToggle = () => dispatch({ type: 'toggle-role' });
-
-   useEffect(() => {
-      const timeout = setTimeout(() => setPrompt(true), 4500);
-      return () => clearTimeout(timeout);
-   }, []);
-
-   useEffect(() => {
-      if (reduced) {
-         arrival.setValue(1);
-         return;
-      }
-      const animation = Animated.timing(arrival, {
-         toValue: 1,
-         duration: 260,
-         useNativeDriver: Platform.OS !== 'web',
-      });
-      animation.start();
-      return () => animation.stop();
-   }, [arrival, reduced]);
 
    useEffect(() => {
       if (reduced) {
@@ -163,37 +142,57 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
       return () => clearTimeout(timeout);
    }, [dispatch, visible]);
 
+   useEffect(() => {
+      if (!dragging || seen || !secretHeight || !wordEdge) return;
+      const threshold = Math.min(liftDistance * 0.7, secretHeight - wordEdge + secretInset);
+      /**
+       * Records a reveal when the cover clears the word.
+       * @param offset The vertical offset of the cover.
+       * @returns Nothing.
+       */
+      function checkReveal(offset: number): void {
+         if (-offset >= threshold) dispatch({ type: 'see-role' });
+      }
+      lift.stopAnimation(checkReveal);
+      const listener = lift.addListener(({ value }) => checkReveal(value));
+      return () => lift.removeListener(listener);
+   }, [dispatch, dragging, lift, liftDistance, secretHeight, seen, wordEdge]);
+
    const { panHandlers } = useMemo(() => {
+      /**
+       * Conceals the secret after a gesture. Takes no input.
+       * @returns Nothing.
+       */
       const close = () => {
+         setDragging(false);
          if (reduced) lift.setValue(0);
-         else Animated.timing(lift, { toValue: 0, duration: 160, useNativeDriver: false }).start();
+         else
+            Animated.timing(lift, {
+               toValue: 0,
+               duration: screenMotion.tap,
+               useNativeDriver: false,
+            }).start();
       };
       return PanResponder.create({
          onMoveShouldSetPanResponder: (_, { dx, dy }) =>
             !visible && dy < -7 && Math.abs(dy) > Math.abs(dx),
          onPanResponderGrant: () => {
+            setDragging(true);
             lift.stopAnimation();
          },
          onPanResponderMove: (_, { dy }) => {
-            const distance = Math.max(0, Math.min(liftDistance, -dy));
-            lift.setValue(-distance);
-            if (
-               secretHeight > 0 &&
-               wordEdge > 0 &&
-               distance >= secretHeight - wordEdge + secretInset
-            ) {
-               dispatch({ type: 'see-role' });
-            }
+            lift.setValue(-Math.max(0, Math.min(liftDistance, -dy)));
          },
          onPanResponderRelease: close,
          onPanResponderTerminate: close,
       });
-   }, [dispatch, lift, liftDistance, reduced, secretHeight, visible, wordEdge]);
+   }, [lift, liftDistance, reduced, visible, setDragging]);
 
    return (
       <View
          {...panHandlers}
-         style={[styles.scene, { height: liftDistance, flexBasis: liftDistance }, webTouch]}
+         style={[styles.scene, webTouch]}
+         onLayout={({ nativeEvent }) => setLiftDistance(nativeEvent.layout.height)}
          accessible
          accessibilityRole="button"
          tabIndex={0}
@@ -214,44 +213,48 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
             }
          }}
       >
-         <View
-            style={styles.secret}
-            aria-hidden
-            importantForAccessibility="no-hide-descendants"
-            onLayout={({ nativeEvent }) => {
-               setSecretHeight(nativeEvent.layout.height);
-            }}
-         >
-            <View style={styles.revealedIcon}>
-               <RoleIcon size={48} color={roleColor} />
-            </View>
-            {impostor ? null : (
-               <Text style={[styles.secretIntro, { color: roleColor }]}>La palabra secreta es</Text>
-            )}
-            <Text
-               face="sans800"
-               adjustsFontSizeToFit
-               numberOfLines={2}
-               onLayout={({ nativeEvent: { layout } }) =>
-                  setWordEdge(layout.y + layout.height * 0.3)
-               }
-               style={[
-                  styles.word,
-                  !seen && styles.unseenWord,
-                  { fontSize: impostor ? 44 : wordSize, color: roleColor },
-               ]}
+         {dragging || visible ? (
+            <View
+               style={[styles.secret, visible && styles.centerSecret]}
+               aria-hidden
+               importantForAccessibility="no-hide-descendants"
+               onLayout={({ nativeEvent }) => {
+                  setSecretHeight(nativeEvent.layout.height);
+               }}
             >
-               {impostor ? 'Impostor' : round.word}
-            </Text>
-            {showsHint ? (
+               <View style={styles.revealedIcon}>
+                  <GamePiece name={impostor ? 'impostor' : 'player'} side={size.primaryButton} />
+               </View>
+               {impostor ? null : (
+                  <Text style={[styles.secretIntro, { color: roleColor }]}>
+                     La palabra secreta es
+                  </Text>
+               )}
                <Text
-                  face="sans700"
-                  style={[styles.hint, { color: roleColor }, !seen && styles.unseenWord]}
+                  face="sans800"
+                  adjustsFontSizeToFit
+                  numberOfLines={2}
+                  onLayout={({ nativeEvent: { layout } }) =>
+                     setWordEdge(layout.y + layout.height * 0.3)
+                  }
+                  style={[
+                     styles.word,
+                     !seen && styles.unseenWord,
+                     { fontSize: impostor ? 44 : wordSize, color: roleColor },
+                  ]}
                >
-                  Pista: {round.hint}
+                  {impostor ? 'Impostor' : round.word}
                </Text>
-            ) : null}
-         </View>
+               {showsHint ? (
+                  <Text
+                     face="sans700"
+                     style={[styles.hint, { color: roleColor }, !seen && styles.unseenWord]}
+                  >
+                     Pista: {round.hint}
+                  </Text>
+               ) : null}
+            </View>
+         ) : null}
          <Animated.View
             pointerEvents="none"
             aria-hidden
@@ -273,34 +276,14 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
                <Rect width="100%" height="100%" fill="url(#curtain-glow)" />
             </Svg>
             <Starlight />
-            <View
-               style={[
-                  styles.owner,
-                  {
-                     paddingTop: insets.top + 64,
-                     paddingLeft: insets.left + space.lg,
-                     paddingRight: insets.right + space.lg,
-                  },
-               ]}
+            <Entrance
+               variant="fade"
+               style={[styles.owner, { paddingTop: insets.top + size.primaryButton }]}
             >
-               <Animated.View
-                  style={{
-                     opacity: arrival,
-                     transform: [
-                        {
-                           translateX: arrival.interpolate({
-                              inputRange: [0, 1],
-                              outputRange: [24, 0],
-                           }),
-                        },
-                     ],
-                  }}
-               >
-                  <Text face="sans800" numberOfLines={1} style={styles.name}>
-                     {player.name}
-                  </Text>
-               </Animated.View>
-            </View>
+               <Text face="sans800" numberOfLines={1} adjustsFontSizeToFit style={styles.name}>
+                  {player.name}
+               </Text>
+            </Entrance>
             <View style={styles.artStage}>
                <GameIllustration source={coverArt} style={styles.curtainArt} />
             </View>
@@ -308,22 +291,20 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
                <Defs>
                   <LinearGradient id="curtain-fade" x2="0%" y2="100%">
                      <Stop offset="0%" stopColor={curtain.base} stopOpacity={0} />
-                     <Stop offset="36%" stopColor={curtain.base} stopOpacity={0.16} />
-                     <Stop offset="76%" stopColor={curtain.base} stopOpacity={0.88} />
+                     <Stop offset="26%" stopColor={curtain.base} stopOpacity={0.16} />
+                     <Stop offset="63%" stopColor={curtain.base} stopOpacity={1} />
                      <Stop offset="100%" stopColor={curtain.base} />
                   </LinearGradient>
                </Defs>
                <Rect width="100%" height="100%" fill="url(#curtain-fade)" />
             </Svg>
-            <View style={[styles.swipe, { paddingBottom: insets.bottom + space.lg }]}>
+            <View style={styles.swipe}>
                <View style={styles.up}>
-                  <ChevronDownIcon size={22} color={color.text} />
+                  <ChevronDownIcon size={size.iconLarge} color={color.accent} />
                </View>
-               {prompt && !seen ? (
-                  <Text face="sans700" style={styles.swipeText}>
-                     Desliza hacia arriba
-                  </Text>
-               ) : null}
+               <Text face="sans700" style={styles.swipeText}>
+                  {dragging ? 'Mantén para ver' : seen ? 'Volver a ver' : 'Desliza hacia arriba'}
+               </Text>
             </View>
          </Animated.View>
       </View>
@@ -331,30 +312,14 @@ function RoleCard({ round, phase, dispatch }: Props): ReactElement {
 }
 
 const styles = StyleSheet.create({
-   nextAction: { borderWidth: 0 },
-   nextActionDisabled: { opacity: 0.68 },
-   screen: { flex: 1, backgroundColor: color.background },
-   layer: { position: 'absolute' },
-   topActions: {
-      alignSelf: 'center',
-      alignItems: 'flex-end',
-      width: '100%',
-      maxWidth: 440,
-      paddingHorizontal: space.lg,
-      paddingTop: space.xs,
-   },
-   bottomActions: {
-      gap: space.sm,
-      alignSelf: 'center',
-      width: '100%',
-      maxWidth: 440,
-      padding: space.lg,
-   },
-   owner: { gap: space.xs, width: '100%', maxWidth: 440, alignSelf: 'center' },
-   name: { fontSize: 42, lineHeight: 45, letterSpacing: -1.2, textAlign: 'center' },
+   screen: { flex: 1, alignItems: 'center', backgroundColor: color.background },
+   topActions: { position: 'absolute' },
+   bottomActions: { width: '100%', maxWidth: size.sheet, gap: space.inset, padding: space.lg },
+   owner: { width: '100%', paddingHorizontal: space.lg },
+   name: { fontSize: typeSize.display, letterSpacing: -1.2, textAlign: 'center' },
    scene: {
-      flexShrink: 0,
-      minHeight: 0,
+      flex: 1,
+      width: '100%',
       overflow: 'hidden',
       backgroundColor: color.background,
    },
@@ -367,6 +332,7 @@ const styles = StyleSheet.create({
       maxWidth: 560,
       alignSelf: 'center',
    },
+   centerSecret: { top: secretInset, justifyContent: 'center' },
    secretIntro: { textAlign: 'center', color: color.muted },
    word: { textAlign: 'center', letterSpacing: -1.5 },
    unseenWord: { opacity: 0 },
@@ -381,9 +347,21 @@ const styles = StyleSheet.create({
    },
    revealedIcon: { alignSelf: 'center' },
    nextHint: { textAlign: 'center', color: color.muted },
-   artStage: { flex: 1, minHeight: 0, justifyContent: 'flex-end' },
-   curtainArt: { height: '100%', maxHeight: 480, width: '100%', maxWidth: 500 },
+   artStage: {
+      flex: 1,
+      marginBottom: size.toolbar * 2,
+      minHeight: 0,
+      justifyContent: 'flex-end',
+      alignItems: 'center',
+   },
+   curtainArt: {
+      height: undefined,
+      aspectRatio: 1,
+      maxHeight: '100%',
+      width: '100%',
+      maxWidth: size.sheet,
+   },
    curtainFade: { position: 'absolute', bottom: 0 },
-   swipe: { position: 'absolute', bottom: 0, left: 0, right: 0, alignItems: 'center' },
+   swipe: { position: 'absolute', bottom: space.md, left: 0, right: 0, alignItems: 'center' },
    up: { transform: [{ rotate: '180deg' }] },
 });
