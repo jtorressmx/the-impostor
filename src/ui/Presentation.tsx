@@ -102,10 +102,11 @@ export function PresentationViewport({
 
 /**
  * Displays a compact native orientation toggle.
- * @returns The rotation icon and any controlled orientation error.
+ * @returns The native rotation action or nothing in a browser.
  */
-export function PresentationControls(): ReactElement {
+export function PresentationControls(): ReactElement | null {
    const { rotated, setRequestedLandscape, error } = usePresentation();
+   if (Platform.OS === 'web') return null;
    return (
       <View>
          <IconAction
