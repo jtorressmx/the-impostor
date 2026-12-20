@@ -357,7 +357,7 @@ type FieldProps = {
    maxLength: number;
    inputMode?: 'text' | 'numeric';
    placeholder?: string;
-   onSubmit?: () => void;
+   onSubmit?: (text: string) => void;
    onBlur?: () => void;
    style?: StyleProp<TextStyle>;
 };
@@ -374,7 +374,7 @@ type FieldProps = {
  * @param props.inputMode The keyboard layout for the input.
  * @param props.placeholder A hint shown when the field is empty.
  * @param props.style Optional field layout styles.
- * @param props.onSubmit Invoked by the keyboard's submit action, when provided.
+ * @param props.onSubmit Receives the final native text when the keyboard submits the field.
  * @param props.onBlur Invoked when the input loses focus.
  * @returns The editable field.
  */
@@ -405,7 +405,7 @@ export function Field({
          placeholder={placeholder}
          placeholderTextColor={color.subtle}
          selectionColor={color.accent}
-         onSubmitEditing={onSubmit}
+         onSubmitEditing={onSubmit ? ({ nativeEvent }) => onSubmit(nativeEvent.text) : undefined}
          onBlur={onBlur}
          returnKeyType={onSubmit ? 'done' : undefined}
          style={[styles.input, { fontFamily }, style]}

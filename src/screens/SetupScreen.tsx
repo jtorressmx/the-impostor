@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { author, version } from '../../package.json';
 import group from '../assets/todos_felices.png';
@@ -18,29 +19,34 @@ import {
 } from '../game/rules';
 import { startRoundAction, type GameAction } from '../game/state';
 import type { GameData } from '../game/types';
+import { Stepper } from '../theme/components';
 import { ThemeText as Text } from '../theme/fonts';
-import { typeSize } from '../theme/tokens';
+import { depth, size, typeSize } from '../theme/tokens';
 import { Action, Field, IconAction, layout, Page, Sheet } from '../ui/components';
 import { GameCover, GameIllustration } from '../ui/GameIllustration';
+import { GamePiece, type PieceName } from '../ui/GamePiece';
 import type { IconComponent } from '../ui/icons/base';
 import {
    ArrowLeftIcon,
    ArrowRightIcon,
    BulbIcon,
    CheckIcon,
+   ChevronDownIcon,
+   EyeIcon,
    HelpIcon,
    MinusIcon,
    PencilIcon,
    PlusIcon,
    TrashIcon,
-   TrophyIcon,
+   UsersIcon,
 } from '../ui/icons/UiIcons';
+import { Entrance } from '../ui/ScreenTransition';
 import { color, radius, space } from '../ui/theme';
 import { PackageSelectionScreen } from './PackageScreens';
 
 type Props = { data: GameData; dispatch: (action: GameAction) => void };
 type SubpageProps = Props & { onBack: () => void };
-type Step = 'setup' | 'players' | 'time' | 'vote-time' | 'rounds' | 'packages';
+type Step = 'setup' | 'rules' | 'players' | 'time' | 'vote-time' | 'rounds' | 'packages';
 const appCredit = `Versión ${version} · Por ${author}`;
 const roundOptions = Array.from({ length: MAX_ROUNDS + 1 }, (_, limit) => ({
    value: limit,
@@ -70,6 +76,7 @@ const instructions = [
  * @param props The row content and navigation action.
  * @param props.title The visible and accessible label.
  * @param props.value The current setting.
+ * @param props.piece Optional menu illustration.
  * @param props.detail Optional context for the current value.
  * @param props.divided Whether to draw a line above the row.
  * @param props.onPress Opens the setting.
@@ -78,12 +85,14 @@ const instructions = [
 function SetupLink({
    title,
    value,
+   piece,
    detail,
    divided,
    onPress,
 }: {
    title: string;
    value: string;
+   piece?: PieceName;
    detail?: string;
    divided?: boolean;
    onPress: () => void;
@@ -97,10 +106,16 @@ function SetupLink({
          style={({ pressed }) => [
             styles.settingRow,
             divided && styles.optionDivider,
-            pressed && styles.settingPressed,
+            pressed && layout.pressed,
          ]}
       >
-         <Text face="sans600" style={styles.settingLabel}>
+         {piece ? <GamePiece name={piece} /> : null}
+         <Text
+            face="sans700"
+            style={styles.settingLabel}
+            adjustsFontSizeToFit={!!piece}
+            numberOfLines={piece ? 1 : undefined}
+         >
             {title}
          </Text>
          <View style={styles.settingValue}>
@@ -109,7 +124,9 @@ function SetupLink({
             </Text>
             {detail ? <Text style={styles.valueDetail}>{detail}</Text> : null}
          </View>
-         <ArrowRightIcon size={20} color={color.muted} />
+         <View style={styles.chevron}>
+            <ChevronDownIcon size={size.icon} color={color.muted} strokeWidth={2.5} />
+         </View>
       </Pressable>
    );
 }
@@ -145,20 +162,134 @@ function SetupToggle({
          accessibilityState={{ checked }}
          aria-checked={checked}
          onPress={() => onChange(!checked)}
-         style={({ pressed }) => [
-            styles.settingRow,
-            styles.optionDivider,
-            pressed && styles.settingPressed,
-         ]}
+         style={({ pressed }) => [styles.settingRow, pressed && layout.pressed]}
       >
-         <Icon size={22} color={color.muted} />
+         <Icon size={size.icon} color={color.muted} />
          <Text face="sans600" style={styles.settingLabel}>
             {title}
          </Text>
          <View style={[styles.track, checked && styles.trackActive]}>
-            <View style={styles.thumb} />
+            <View style={[styles.thumb, checked && styles.thumbActive]} />
          </View>
       </Pressable>
+   );
+}
+
+/**
+ * Shows an editable role count in the main menu.
+ * @param props The participant control.
+ * @param props.title The role label.
+ * @param props.count The selected number of participants.
+ * @param props.piece The role illustration.
+ * @param props.onPress Opens the editor for this count.
+ * @returns A button with its current value.
+ */
+function ParticipantButton({
+   title,
+   count,
+   piece,
+   onPress,
+}: {
+   title: string;
+   count: number;
+   piece: PieceName;
+   onPress: () => void;
+}): ReactElement {
+   return (
+      <Pressable
+         accessibilityRole="button"
+         accessibilityLabel={`Editar ${title.toLocaleLowerCase('es')}`}
+         accessibilityValue={{ text: String(count) }}
+         onPress={onPress}
+         style={({ pressed }) => [styles.surface, styles.participant, pressed && layout.pressed]}
+      >
+         <View style={styles.participantHeading}>
+            <GamePiece name={piece} />
+            <Text
+               face="sans700"
+               numberOfLines={1}
+               adjustsFontSizeToFit
+               style={styles.participantLabel}
+            >
+               {title}
+            </Text>
+         </View>
+         <View style={styles.counter}>
+            <Entrance key={count} variant="pop">
+               <Text face="sans800" maxFontSizeMultiplier={1} style={styles.playerNumber}>
+                  {count}
+               </Text>
+            </Entrance>
+            <View style={styles.editPlayers}>
+               <PencilIcon size={size.iconSmall} color={color.dim} strokeWidth={2.3} />
+            </View>
+         </View>
+      </Pressable>
+   );
+}
+
+/**
+ * Groups the optional rules and durations.
+ * @param props The settings and navigation callbacks.
+ * @param props.data The current game configuration.
+ * @param props.dispatch Receives rule changes.
+ * @param props.onNavigate Receives the destination setup step.
+ * @returns The settings page.
+ */
+function RulesPage({
+   data,
+   dispatch,
+   onNavigate,
+}: Props & { onNavigate: (step: Step) => void }): ReactElement {
+   const { setup } = data;
+   const duration = debateTimeLabel(setup.seconds ?? recommendedSeconds(setup.players.length));
+   const rounds = roundOptions[setup.roundLimit].label;
+   return (
+      <Page>
+         <View style={styles.subheader}>
+            <Action
+               label="Volver"
+               variant="quiet"
+               icon={ArrowLeftIcon}
+               onPress={() => onNavigate('setup')}
+            />
+         </View>
+         <Text accessibilityRole="header" face="sans800" style={styles.pageTitle}>
+            Ajustes de partida
+         </Text>
+         <View style={[styles.surface, styles.settings]}>
+            <SetupToggle
+               icon={BulbIcon}
+               title="Pista para el impostor"
+               description="Recibe una palabra relacionada para disimular."
+               checked={setup.impostorHint}
+               onChange={(impostorHint) => dispatch({ type: 'setup', patch: { impostorHint } })}
+            />
+            <View style={styles.optionDivider} />
+            <SetupToggle
+               icon={EyeIcon}
+               title="Adivinar palabra"
+               description={`Quien acierte gana ${POINTS.impostorGuess} puntos y la ronda para los impostores.`}
+               checked={setup.impostorGuess}
+               onChange={(impostorGuess) => dispatch({ type: 'setup', patch: { impostorGuess } })}
+            />
+         </View>
+         <View style={[styles.surface, styles.settings]}>
+            <SetupLink
+               title="Tiempo de debate"
+               value={duration}
+               detail={setup.seconds === null ? 'Recomendado' : undefined}
+               onPress={() => onNavigate('time')}
+            />
+            <SetupLink
+               title="Tiempo de votación"
+               value={setup.voteSeconds > 0 ? `${setup.voteSeconds} s` : 'Desactivado'}
+               divided
+               onPress={() => onNavigate('vote-time')}
+            />
+            <SetupLink title="Rondas" value={rounds} divided onPress={() => onNavigate('rounds')} />
+         </View>
+      </Page>
    );
 }
 
@@ -175,34 +306,36 @@ export function SetupScreen({
    dispatch,
    save,
 }: Props & { save: () => Promise<boolean> }): ReactElement {
+   const [controlsHeight, setControlsHeight] = useState<number>(size.menuControls);
    const [step, setStep] = useState<Step>('setup');
-   const [helpOpen, setHelpOpen] = useState(false);
-   const { height } = useWindowDimensions();
+   const [sheet, setSheet] = useState<'help' | 'impostors' | null>(null);
+   const { height, width } = useWindowDimensions();
+   const insets = useSafeAreaInsets();
    const { setup } = data;
    const players = data.setup.players;
    const limit = maxImpostors(players.length);
    const impostors = Math.min(setup.impostors, limit);
    const problem = setupProblem(data);
-   const duration = debateTimeLabel(setup.seconds ?? recommendedSeconds(players.length));
-   const rounds = roundOptions[setup.roundLimit].label;
+   const parent = step === 'time' || step === 'vote-time' || step === 'rounds' ? 'rules' : 'setup';
    useEffect(() => {
       if (step === 'setup') return;
       const back = BackHandler.addEventListener('hardwareBackPress', () => {
-         setStep('setup');
+         setStep(parent);
          return true;
       });
       return () => back.remove();
-   }, [step]);
+   }, [step, parent]);
+   if (step === 'rules') return <RulesPage data={data} dispatch={dispatch} onNavigate={setStep} />;
    if (step === 'players')
       return (
-         <PlayersPage data={data} dispatch={dispatch} save={save} onBack={() => setStep('setup')} />
+         <PlayersPage data={data} dispatch={dispatch} save={save} onBack={() => setStep(parent)} />
       );
    if (step === 'packages')
       return (
-         <PackageSelectionScreen data={data} dispatch={dispatch} onBack={() => setStep('setup')} />
+         <PackageSelectionScreen data={data} dispatch={dispatch} onBack={() => setStep(parent)} />
       );
    if (step === 'time')
-      return <DebateTimePage data={data} dispatch={dispatch} onBack={() => setStep('setup')} />;
+      return <DebateTimePage data={data} dispatch={dispatch} onBack={() => setStep(parent)} />;
    if (step === 'vote-time')
       return (
          <SetupOptionsPage
@@ -215,7 +348,7 @@ export function SetupScreen({
             inputLabel="Segundos de votación"
             onCustomSelect={(voteSeconds) => dispatch({ type: 'setup', patch: { voteSeconds } })}
             onSelect={(voteSeconds) => dispatch({ type: 'setup', patch: { voteSeconds } })}
-            onBack={() => setStep('setup')}
+            onBack={() => setStep(parent)}
          />
       );
    if (step === 'rounds')
@@ -228,150 +361,159 @@ export function SetupScreen({
             max={MAX_ROUNDS}
             onCustomSelect={(roundLimit) => dispatch({ type: 'setup', patch: { roundLimit } })}
             onSelect={(roundLimit) => dispatch({ type: 'setup', patch: { roundLimit } })}
-            onBack={() => setStep('setup')}
+            onBack={() => setStep(parent)}
          />
       );
+   const split = width >= size.splitMenu && height < size.compactHeight;
+   const wide = width >= size.content && !split;
+   const available = height - insets.top - insets.bottom - space.lg * 2;
+   const coverWidth = split
+      ? Math.min(width * 0.4, size.sheet)
+      : Math.min(width, size.menu) - space.lg * 2;
+   const artHeight = Math.min(
+      coverWidth / size.coverRatio,
+      Math.max(
+         size.button * 3,
+         available - (split ? 0 : controlsHeight + space.md) - (wide ? 0 : size.toolbar)
+      )
+   );
    return (
-      <Page
-         maxWidth={560}
-         footer={
-            <>
-               {problem ? (
-                  <Text accessibilityLiveRegion="polite" style={[layout.error, styles.center]}>
-                     {problem}
-                  </Text>
-               ) : null}
-               <Action
-                  label="Iniciar partida"
-                  style={styles.start}
-                  icon={ArrowRightIcon}
-                  trailing
-                  variant="primary"
-                  disabled={!!problem}
-                  onPress={() => dispatch(startRoundAction())}
-               />
-            </>
-         }
-      >
-         <View style={styles.headerActions}>
-            <IconAction label="Cómo se juega" icon={HelpIcon} onPress={() => setHelpOpen(true)} />
+      <>
+         <Page menu maxWidth={split ? size.content : size.menu}>
+            <View
+               style={[
+                  styles.setupContent,
+                  !wide && !split && styles.mobileContent,
+                  split && styles.splitContent,
+               ]}
+            >
+               <GameCover artHeight={artHeight} />
+               <View
+                  style={[styles.menuControls, split && styles.splitControls]}
+                  onLayout={({ nativeEvent }) => setControlsHeight(nativeEvent.layout.height)}
+               >
+                  <Entrance order={2} style={styles.participants}>
+                     <ParticipantButton
+                        title="Jugadores"
+                        piece="player"
+                        count={players.length}
+                        onPress={() => setStep('players')}
+                     />
+                     <ParticipantButton
+                        title="Impostores"
+                        piece="impostor"
+                        count={impostors}
+                        onPress={() => setSheet('impostors')}
+                     />
+                  </Entrance>
+                  <Entrance order={3} style={[styles.surface, styles.settings]}>
+                     <SetupLink
+                        piece="deck"
+                        title="Paquetes de palabras"
+                        value={String(setup.packageIds.length)}
+                        onPress={() => setStep('packages')}
+                     />
+                     <SetupLink
+                        piece="settings"
+                        title="Ajustes de partida"
+                        value={roundOptions[setup.roundLimit].label}
+                        divided
+                        onPress={() => setStep('rules')}
+                     />
+                  </Entrance>
+                  {problem ? (
+                     <Text accessibilityLiveRegion="polite" style={[layout.error, styles.problem]}>
+                        {problem}
+                     </Text>
+                  ) : null}
+                  <Entrance order={4}>
+                     <Action
+                        label="Iniciar partida"
+                        icon={ArrowRightIcon}
+                        trailing
+                        variant="play"
+                        disabled={!!problem}
+                        onPress={() => dispatch(startRoundAction())}
+                     />
+                  </Entrance>
+               </View>
+            </View>
+         </Page>
+         <View
+            style={[
+               styles.headerActions,
+               wide && styles.wideHeader,
+               {
+                  top: insets.top + (wide ? space.xl : space.inset),
+                  left: insets.left + (wide ? space.xl : space.md),
+               },
+            ]}
+            pointerEvents="box-none"
+         >
+            <IconAction
+               label="Cómo se juega"
+               icon={HelpIcon}
+               framed
+               large={wide}
+               ink={color.text}
+               onPress={() => setSheet('help')}
+            />
             <IconAction
                label="Clasificación"
-               icon={TrophyIcon}
-               ink={color.gold}
+               piece="trophy"
+               framed
+               large={wide}
                onPress={() => dispatch({ type: 'ranking', open: true })}
             />
          </View>
-         <View style={styles.setupContent}>
-            <View style={styles.header}>
-               <GameCover artHeight={Math.min(240, Math.max(132, height * 0.26))} />
-            </View>
-            <View style={styles.participants}>
-               <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Editar jugadores"
-                  accessibilityHint={String(players.length) + ' jugadores'}
-                  onPress={() => setStep('players')}
-                  style={({ pressed }) => [styles.participant, pressed && styles.settingPressed]}
-               >
-                  <Text face="sans600" style={styles.participantLabel}>
-                     Jugadores
-                  </Text>
-                  <Text face="sans800" style={styles.playerNumber}>
-                     {players.length}
-                  </Text>
-                  <View style={styles.editPlayers}>
-                     <PencilIcon size={20} color={color.muted} />
-                  </View>
-               </Pressable>
-               <View style={styles.participantRule} />
-               <View style={styles.participant}>
-                  <Text face="sans600" style={styles.participantLabel}>
-                     Impostores
-                  </Text>
-                  <Text
-                     face="sans800"
-                     accessibilityLabel={impostors === 1 ? '1 impostor' : impostors + ' impostores'}
-                     style={[styles.playerNumber, styles.impostorNumber]}
-                  >
-                     {impostors}
-                  </Text>
-                  <View style={styles.stepper}>
-                     <IconAction
-                        label="Quitar uno"
-                        icon={MinusIcon}
-                        framed
-                        disabled={impostors <= 1}
-                        onPress={() =>
-                           dispatch({ type: 'setup', patch: { impostors: impostors - 1 } })
-                        }
-                     />
-                     <IconAction
-                        label="Agregar uno"
-                        icon={PlusIcon}
-                        framed
-                        disabled={impostors >= limit}
-                        onPress={() =>
-                           dispatch({ type: 'setup', patch: { impostors: impostors + 1 } })
-                        }
-                     />
-                  </View>
-               </View>
-            </View>
-            <Pressable
-               accessibilityRole="button"
-               accessibilityLabel="Paquetes de palabras"
-               onPress={() => setStep('packages')}
-               style={({ pressed }) => [
-                  styles.surface,
-                  styles.packageCard,
-                  pressed && styles.settingPressed,
-               ]}
+         {sheet === 'impostors' ? (
+            <Sheet
+               title={limit === 1 ? '1 impostor disponible' : 'Impostores'}
+               onClose={() => setSheet(null)}
             >
-               <View style={[layout.fill, layout.stack]}>
-                  <Text face="sans700" style={styles.packageTitle}>
-                     Paquetes de palabras
-                  </Text>
+               <View style={styles.roleSummary}>
+                  <GamePiece name="impostor" side={size.primaryButton} />
+                  {limit === 1 ? (
+                     <Text face="sans600" style={layout.fill}>
+                        {players.length === 4
+                           ? 'Agrega 1 jugador más para elegir 2 impostores.'
+                           : 'Agrega 2 jugadores más para elegir 2 impostores.'}
+                     </Text>
+                  ) : (
+                     <Stepper
+                        min={1}
+                        max={limit}
+                        value={impostors}
+                        onChange={(value) =>
+                           dispatch({ type: 'setup', patch: { impostors: value } })
+                        }
+                     />
+                  )}
                </View>
-               <ArrowRightIcon size={20} color={color.muted} />
-            </Pressable>
-            <View style={styles.settings}>
-               <SetupToggle
-                  icon={BulbIcon}
-                  title="Pista para el impostor"
-                  description="Recibe una palabra relacionada para disimular."
-                  checked={setup.impostorHint}
-                  onChange={(impostorHint) => dispatch({ type: 'setup', patch: { impostorHint } })}
+               {limit > 1 ? (
+                  <Text style={layout.muted}>
+                     Con {players.length} jugadores puedes elegir hasta {limit} impostores.
+                  </Text>
+               ) : null}
+               <Action
+                  label={limit === 1 ? 'Agregar jugadores' : 'Editar jugadores'}
+                  variant={limit === 1 ? 'primary' : 'secondary'}
+                  icon={UsersIcon}
+                  onPress={() => {
+                     setSheet(null);
+                     setStep('players');
+                  }}
                />
-               <SetupToggle
-                  icon={BulbIcon}
-                  title="Adivinar palabra"
-                  description={`Quien acierte gana ${POINTS.impostorGuess} puntos y la ronda para los impostores.`}
-                  checked={setup.impostorGuess}
-                  onChange={(impostorGuess) =>
-                     dispatch({ type: 'setup', patch: { impostorGuess } })
-                  }
+               <Action
+                  label={limit === 1 ? 'Mantener 1 impostor' : 'Listo'}
+                  variant={limit === 1 ? 'quiet' : 'primary'}
+                  onPress={() => setSheet(null)}
                />
-            </View>
-            <View style={styles.settings}>
-               <SetupLink
-                  title="Tiempo de debate"
-                  value={duration}
-                  detail={setup.seconds === null ? 'Recomendado' : undefined}
-                  onPress={() => setStep('time')}
-               />
-               <SetupLink
-                  title="Tiempo de votación"
-                  value={setup.voteSeconds > 0 ? `${setup.voteSeconds} s` : 'Desactivado'}
-                  divided
-                  onPress={() => setStep('vote-time')}
-               />
-               <SetupLink title="Rondas" value={rounds} divided onPress={() => setStep('rounds')} />
-            </View>
-         </View>
-         {helpOpen ? (
-            <Sheet title="Cómo se juega" onClose={() => setHelpOpen(false)}>
-               <GameIllustration source={group} style={styles.helpArt} />
+            </Sheet>
+         ) : null}
+         {sheet === 'help' ? (
+            <Sheet title="Cómo se juega" onClose={() => setSheet(null)}>
+               <GameIllustration fadeBottom source={group} style={styles.helpArt} />
                {instructions.map(([title, body]) => (
                   <View key={title} style={styles.helpRow}>
                      <Text face="sans600">{title}</Text>
@@ -381,7 +523,7 @@ export function SetupScreen({
                <Text style={styles.appCredit}>{appCredit}</Text>
             </Sheet>
          ) : null}
-      </Page>
+      </>
    );
 }
 
@@ -407,14 +549,15 @@ function PlayersPage({
    const names = players.map(({ name }) => nameKey(name));
    const duplicates = new Set(names.filter((name, index) => name && names.indexOf(name) !== index));
    /**
-    * Adds the draft name or a numbered fallback without inputs.
+    * Adds a player with a submitted name or a numbered fallback.
+    * @param name The final field text from the keyboard or the visible draft.
     * @returns Nothing.
     */
-   function addPlayer(): void {
+   function addPlayer(name: string): void {
       if (players.length >= MAX_PLAYERS) return;
       dispatch({
          type: 'add-player',
-         player: { id: newId(), name: draft.trim() || availableName(players) },
+         player: { id: newId(), name: name.trim() || availableName(players) },
       });
       setDraft('');
    }
@@ -452,6 +595,7 @@ function PlayersPage({
                         styles.invalid,
                   ]}
                >
+                  <GamePiece name="player" />
                   <Field
                      label={`Nombre del jugador ${index + 1}`}
                      value={editing?.id === player.id ? editing.name : player.name}
@@ -482,14 +626,14 @@ function PlayersPage({
                   onSubmit={addPlayer}
                   maxLength={MAX_NAME}
                   style={styles.draft}
-                  placeholder="Nombre del nuevo jugador"
+                  placeholder="Nombre"
                />
                <Action
                   label="Agregar"
                   icon={PlusIcon}
                   variant="light"
                   style={styles.add}
-                  onPress={addPlayer}
+                  onPress={() => addPlayer(draft)}
                />
             </View>
          ) : null}
@@ -578,6 +722,10 @@ function SetupOptionsPage<Value extends number | null>({
    const number = Number(draft);
    const valid =
       /^\d+$/.test(draft) && Number.isSafeInteger(number) && number >= 1 && number <= max;
+   /**
+    * Applies the current custom amount when valid. Takes no input.
+    * @returns Nothing.
+    */
    function saveCustom(): void {
       if (!valid) return;
       onCustomSelect(number);
@@ -613,7 +761,11 @@ function SetupOptionsPage<Value extends number | null>({
                         onSelect(option);
                         onBack();
                      }}
-                     style={[styles.toggle, index > 0 && styles.optionDivider]}
+                     style={({ pressed }) => [
+                        styles.toggle,
+                        index > 0 && styles.optionDivider,
+                        pressed && layout.pressed,
+                     ]}
                   >
                      <Text face="sans600" style={layout.fill}>
                         {label}
@@ -674,39 +826,68 @@ function SetupOptionsPage<Value extends number | null>({
 
 const styles = StyleSheet.create({
    appCredit: { color: color.muted, fontSize: typeSize.caption, textAlign: 'center' },
-   packageCard: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
-   packageTitle: { fontSize: 18 },
    numericControl: { flexDirection: 'row', alignItems: 'center', gap: 12 },
    numericInput: { flex: 1, minWidth: 0, minHeight: 64, fontSize: 26, textAlign: 'center' },
-   center: { textAlign: 'center' },
-   setupContent: { flexGrow: 1, justifyContent: 'center', gap: space.lg },
-   participants: { flexDirection: 'row', alignItems: 'stretch' },
-   participant: { flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: 12 },
-   participantRule: { width: 1, backgroundColor: color.border, marginVertical: 12 },
-   participantLabel: { color: color.text, fontSize: 19 },
-   playerNumber: { fontSize: 80, lineHeight: 92, letterSpacing: -3 },
-   impostorNumber: { color: color.accent },
-   editPlayers: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
-   settings: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.border },
+   setupContent: { flexGrow: 1, justifyContent: 'center', gap: space.md, paddingTop: space.lg },
+   menuControls: { gap: space.md },
+   splitContent: { flexDirection: 'row', alignItems: 'center' },
+   splitControls: { flex: 1, maxWidth: size.sheet },
+   mobileContent: { paddingTop: size.toolbar + space.lg },
+   participants: { flexDirection: 'row', gap: space.inset },
+   participant: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: space.sm,
+      paddingHorizontal: space.xs,
+      gap: space.xxs,
+   },
+   participantHeading: {
+      flexDirection: 'row',
+      gap: space.xs,
+      alignItems: 'center',
+      justifyContent: 'center',
+   },
+   participantLabel: { fontSize: typeSize.action, flexShrink: 1 },
+   counter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%' },
+   playerNumber: { fontSize: typeSize.display, lineHeight: size.button },
+   editPlayers: {
+      position: 'absolute',
+      right: space.xxs,
+      width: size.chip,
+      height: size.chip,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: radius.small,
+      backgroundColor: color.raised,
+   },
+   settings: { overflow: 'hidden' },
    surface: {
-      borderWidth: 1,
-      borderColor: color.border,
+      borderWidth: depth.outline,
+      borderColor: color.outline,
       borderRadius: radius.control,
-      backgroundColor: color.surface,
+      backgroundColor: color.glass,
+      boxShadow: depth.panel,
    },
    settingRow: {
-      minHeight: 64,
-      paddingHorizontal: 12,
-      paddingVertical: 4,
+      minHeight: size.menuRow,
+      paddingHorizontal: space.inset,
+      paddingVertical: space.sm,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
+      gap: space.sm,
    },
-   settingPressed: { backgroundColor: color.raised },
-   settingLabel: { flex: 1, fontSize: 18 },
+   settingLabel: { flex: 1, fontSize: typeSize.action },
    settingValue: { maxWidth: '42%', alignItems: 'flex-end' },
-   value: { color: color.text, fontSize: 17, textAlign: 'right' },
-   valueDetail: { color: color.muted, fontSize: 13, textAlign: 'right' },
+   value: { color: color.muted, fontSize: typeSize.body, textAlign: 'right' },
+   valueDetail: { color: color.muted, fontSize: typeSize.caption, textAlign: 'right' },
+   chevron: { transform: [{ rotate: '-90deg' }] },
+   problem: {
+      backgroundColor: color.surface,
+      borderRadius: radius.small,
+      padding: space.sm,
+      textAlign: 'center',
+   },
    player: {
       minHeight: 68,
       flexDirection: 'row',
@@ -723,30 +904,41 @@ const styles = StyleSheet.create({
       minHeight: 60,
       borderWidth: 0,
       backgroundColor: 'transparent',
-      fontSize: 25,
+      fontSize: typeSize.section,
    },
    draft: { flex: 1, minWidth: 0, borderStyle: 'dashed', backgroundColor: 'transparent' },
    add: { minHeight: 48 },
    togglePanel: { borderRadius: 24, overflow: 'hidden' },
    toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
    track: {
-      width: 50,
-      height: 30,
-      padding: 2,
+      width: size.switchWidth,
+      height: size.switchHeight,
+      padding: (size.switchHeight - size.switchThumb) / 2,
       borderRadius: radius.pill,
       backgroundColor: color.outline,
    },
+   thumbActive: { backgroundColor: color.onPrimaryAction },
    trackActive: { alignItems: 'flex-end', backgroundColor: color.accent },
-   thumb: { width: 26, height: 26, borderRadius: radius.pill, backgroundColor: color.text },
-   header: { alignItems: 'center' },
-   headerActions: { flexDirection: 'row', justifyContent: 'flex-end', paddingTop: 4, gap: 8 },
-   start: { borderRadius: radius.pill, minHeight: 64 },
+   thumb: {
+      width: size.switchThumb,
+      height: size.switchThumb,
+      borderRadius: radius.pill,
+      backgroundColor: color.text,
+   },
+   headerActions: {
+      position: 'absolute',
+      flexDirection: 'row',
+      gap: space.sm,
+   },
+   wideHeader: { right: space.xl, justifyContent: 'space-between' },
    helpArt: { height: 128 },
    helpRow: { gap: 4, paddingVertical: 6 },
-   stepper: {
+   roleSummary: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
+      justifyContent: 'center',
+      gap: space.md,
+      paddingBottom: space.inset,
    },
    subheader: {
       minHeight: 54,
@@ -754,6 +946,6 @@ const styles = StyleSheet.create({
       justifyContent: 'space-between',
       flexDirection: 'row',
    },
-   pageTitle: { fontSize: 32, letterSpacing: -0.9 },
+   pageTitle: { fontSize: typeSize.title, letterSpacing: -0.9 },
    optionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
 });

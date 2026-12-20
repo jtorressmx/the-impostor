@@ -30,7 +30,7 @@ export const componentStyles = StyleSheet.create({
       alignItems: 'center',
       justifyContent: 'center',
    },
-   number: { minWidth: space.lg, textAlign: 'center' },
+   number: { minWidth: size.button, fontSize: typeSize.title, textAlign: 'center' },
    switchRow: {
       minHeight: size.button,
       flexDirection: 'row',
