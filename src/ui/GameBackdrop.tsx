@@ -137,7 +137,7 @@ export const Starlight = memo(function Starlight(): ReactElement {
  * Frames the game with the skyline composed for the current orientation. Takes no input.
  * @returns The full-bleed, non-interactive scene.
  */
-export function GameBackdrop(): ReactElement {
+export const GameBackdrop = memo(function GameBackdrop(): ReactElement {
    const { width, height } = useWindowDimensions();
    return (
       <View pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden>
@@ -151,7 +151,7 @@ export function GameBackdrop(): ReactElement {
          <StatusBarShade />
       </View>
    );
-}
+});
 
 /**
  * Maintains contrast behind the status icons as artwork moves beneath them. Takes no input.

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import {
    Animated,
    Easing,
@@ -60,42 +60,38 @@ export function Entrance({
       return () => animation.stop();
    }, [order, progress, reduced, variant]);
 
-   return (
-      <Animated.View
-         style={[
-            style,
-            {
-               opacity: progress.interpolate({
-                  inputRange: [0, 0.7],
-                  outputRange: [0, 1],
-                  extrapolate: 'clamp',
-               }),
-               transform:
-                  variant === 'pop'
-                     ? [
-                          {
-                             scale: progress.interpolate({
-                                inputRange: [0, 1],
-                                outputRange: [motion.pop.scale, 1],
-                             }),
-                          },
-                       ]
-                     : variant === 'fade'
-                       ? undefined
-                       : [
-                            {
-                               translateY: progress.interpolate({
-                                  inputRange: [0, 1],
-                                  outputRange: [screenMotion.offset, 0],
-                               }),
-                            },
-                         ],
-            },
-         ]}
-      >
-         {children}
-      </Animated.View>
+   const transition = useMemo(
+      () => ({
+         opacity: progress.interpolate({
+            inputRange: [0, 0.7],
+            outputRange: [0, 1],
+            extrapolate: 'clamp',
+         }),
+         transform:
+            variant === 'pop'
+               ? [
+                    {
+                       scale: progress.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [motion.pop.scale, 1],
+                       }),
+                    },
+                 ]
+               : variant === 'fade'
+                 ? undefined
+                 : [
+                      {
+                         translateY: progress.interpolate({
+                            inputRange: [0, 1],
+                            outputRange: [screenMotion.offset, 0],
+                         }),
+                      },
+                   ],
+      }),
+      [progress, variant]
    );
+
+   return <Animated.View style={[style, transition]}>{children}</Animated.View>;
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1, justifyContent: 'center' } });
