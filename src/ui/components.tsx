@@ -556,7 +556,60 @@ export function ConfirmationSheet({
    );
 }
 
+/**
+ * Renders a setting that can be turned on or off.
+ * @param props The switch content and value.
+ * @param props.icon The glyph for the setting.
+ * @param props.title The visible and accessible label.
+ * @param props.description Explains what the setting changes.
+ * @param props.checked Whether the setting is enabled.
+ * @param props.onChange Receives the next value.
+ * @returns The pressable switch row.
+ */
+export function ToggleRow({
+   icon: Icon,
+   title,
+   description,
+   checked,
+   onChange,
+}: {
+   icon: IconComponent;
+   title: string;
+   description: string;
+   checked: boolean;
+   onChange: (value: boolean) => void;
+}): ReactElement {
+   return (
+      <Pressable
+         accessibilityRole="switch"
+         accessibilityLabel={title}
+         accessibilityHint={description}
+         accessibilityState={{ checked }}
+         aria-checked={checked}
+         onPress={() => onChange(!checked)}
+         style={({ pressed }) => [layout.settingRow, pressed && layout.pressed]}
+      >
+         <Icon size={size.icon} color={color.muted} />
+         <Text face="sans600" style={layout.settingLabel}>
+            {title}
+         </Text>
+         <View style={[styles.track, checked && styles.trackActive]}>
+            <View style={[styles.thumb, checked && styles.thumbActive]} />
+         </View>
+      </Pressable>
+   );
+}
+
 export const layout = StyleSheet.create({
+   settingRow: {
+      minHeight: size.menuRow,
+      paddingHorizontal: space.inset,
+      paddingVertical: space.sm,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: space.sm,
+   },
+   settingLabel: { flex: 1, fontSize: typeSize.action },
    fill: { flex: 1 },
    stack: { gap: space.sm },
    pressed: { backgroundColor: color.raised },
@@ -580,6 +633,21 @@ const hoverTransition = {
    opacity: 1,
 };
 const styles = StyleSheet.create({
+   track: {
+      width: size.switchWidth,
+      height: size.switchHeight,
+      padding: (size.switchHeight - size.switchThumb) / 2,
+      borderRadius: radius.pill,
+      backgroundColor: color.outline,
+   },
+   thumbActive: { backgroundColor: color.onPrimaryAction },
+   trackActive: { alignItems: 'flex-end', backgroundColor: color.accent },
+   thumb: {
+      width: size.switchThumb,
+      height: size.switchThumb,
+      borderRadius: radius.pill,
+      backgroundColor: color.text,
+   },
    hovered: { opacity: 0.9 },
    board: {
       width: '100%',

@@ -22,10 +22,9 @@ import type { GameData } from '../game/types';
 import { Stepper } from '../theme/components';
 import { ThemeText as Text } from '../theme/fonts';
 import { depth, size, typeSize } from '../theme/tokens';
-import { Action, Field, IconAction, layout, Page, Sheet } from '../ui/components';
+import { Action, Field, IconAction, layout, Page, Sheet, ToggleRow } from '../ui/components';
 import { GameCover, GameIllustration } from '../ui/GameIllustration';
 import { GamePiece, type PieceName } from '../ui/GamePiece';
-import type { IconComponent } from '../ui/icons/base';
 import {
    ArrowLeftIcon,
    ArrowRightIcon,
@@ -104,7 +103,7 @@ function SetupLink({
          accessibilityHint={detail ? `${value}, ${detail}` : value}
          onPress={onPress}
          style={({ pressed }) => [
-            styles.settingRow,
+            layout.settingRow,
             divided && styles.optionDivider,
             pressed && layout.pressed,
          ]}
@@ -112,7 +111,7 @@ function SetupLink({
          {piece ? <GamePiece name={piece} /> : null}
          <Text
             face="sans700"
-            style={styles.settingLabel}
+            style={layout.settingLabel}
             adjustsFontSizeToFit={!!piece}
             numberOfLines={piece ? 1 : undefined}
          >
@@ -126,50 +125,6 @@ function SetupLink({
          </View>
          <View style={styles.chevron}>
             <ChevronDownIcon size={size.icon} color={color.muted} strokeWidth={2.5} />
-         </View>
-      </Pressable>
-   );
-}
-
-/**
- * Renders a setting that can be turned on or off.
- * @param props The switch content and value.
- * @param props.icon The glyph for the setting.
- * @param props.title The visible and accessible label.
- * @param props.description Explains what the setting changes.
- * @param props.checked Whether the setting is enabled.
- * @param props.onChange Receives the next value.
- * @returns The pressable switch row.
- */
-function SetupToggle({
-   icon: Icon,
-   title,
-   description,
-   checked,
-   onChange,
-}: {
-   icon: IconComponent;
-   title: string;
-   description: string;
-   checked: boolean;
-   onChange: (value: boolean) => void;
-}): ReactElement {
-   return (
-      <Pressable
-         accessibilityRole="switch"
-         accessibilityLabel={title}
-         accessibilityHint={description}
-         accessibilityState={{ checked }}
-         aria-checked={checked}
-         onPress={() => onChange(!checked)}
-         style={({ pressed }) => [styles.settingRow, pressed && layout.pressed]}
-      >
-         <Icon size={size.icon} color={color.muted} />
-         <Text face="sans600" style={styles.settingLabel}>
-            {title}
-         </Text>
-         <View style={[styles.track, checked && styles.trackActive]}>
-            <View style={[styles.thumb, checked && styles.thumbActive]} />
          </View>
       </Pressable>
    );
@@ -258,7 +213,7 @@ function RulesPage({
             Ajustes de partida
          </Text>
          <View style={[styles.surface, styles.settings]}>
-            <SetupToggle
+            <ToggleRow
                icon={BulbIcon}
                title="Pista para el impostor"
                description="Recibe una palabra relacionada para disimular."
@@ -266,7 +221,7 @@ function RulesPage({
                onChange={(impostorHint) => dispatch({ type: 'setup', patch: { impostorHint } })}
             />
             <View style={styles.optionDivider} />
-            <SetupToggle
+            <ToggleRow
                icon={EyeIcon}
                title="Adivinar palabra"
                description={`Quien acierte gana ${POINTS.impostorGuess} puntos y la ronda para los impostores.`}
@@ -870,15 +825,6 @@ const styles = StyleSheet.create({
       backgroundColor: color.glass,
       boxShadow: depth.panel,
    },
-   settingRow: {
-      minHeight: size.menuRow,
-      paddingHorizontal: space.inset,
-      paddingVertical: space.sm,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: space.sm,
-   },
-   settingLabel: { flex: 1, fontSize: typeSize.action },
    settingValue: { maxWidth: '42%', alignItems: 'flex-end' },
    value: { color: color.muted, fontSize: typeSize.body, textAlign: 'right' },
    valueDetail: { color: color.muted, fontSize: typeSize.caption, textAlign: 'right' },
@@ -911,21 +857,6 @@ const styles = StyleSheet.create({
    add: { minHeight: 48 },
    togglePanel: { borderRadius: 24, overflow: 'hidden' },
    toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
-   track: {
-      width: size.switchWidth,
-      height: size.switchHeight,
-      padding: (size.switchHeight - size.switchThumb) / 2,
-      borderRadius: radius.pill,
-      backgroundColor: color.outline,
-   },
-   thumbActive: { backgroundColor: color.onPrimaryAction },
-   trackActive: { alignItems: 'flex-end', backgroundColor: color.accent },
-   thumb: {
-      width: size.switchThumb,
-      height: size.switchThumb,
-      borderRadius: radius.pill,
-      backgroundColor: color.text,
-   },
    headerActions: {
       position: 'absolute',
       flexDirection: 'row',
