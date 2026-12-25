@@ -31,7 +31,7 @@ import {
    WordScreen,
 } from './src/screens/RoundControls';
 import { SetupScreen } from './src/screens/SetupScreen';
-import { VoteScreen } from './src/screens/VotingScreens';
+import { AbsenceScreen, VoteScreen } from './src/screens/VotingScreens';
 import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
 import { statusBarStyle } from './src/theme/tokens';
 import { GameBackdrop } from './src/ui/GameBackdrop';
@@ -89,6 +89,8 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
                dispatch={dispatch}
             />
          );
+      case 'absence':
+         return <AbsenceScreen match={match} phase={phase} dispatch={dispatch} />;
       case 'ready': {
          const remaining = matchStatus(match).players;
          const starter = remaining.find(({ id }) => id === round.starterId) ?? remaining[0];
@@ -149,7 +151,8 @@ function GameStartup(): ReactElement {
       phase === 'word' ||
       phase === 'debate' ||
       phase === 'result' ||
-      phase === 'ready';
+      phase === 'ready' ||
+      (activity?.kind === 'absence' && activity.resume.kind !== 'reveal');
 
    useEffect(() => {
       if (resourcesReady) return;
@@ -175,6 +178,7 @@ function GameStartup(): ReactElement {
       if (Platform.OS !== 'android') return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
          if (rankingOpen) dispatch({ type: 'ranking', open: false });
+         else if (phase === 'absence') dispatch({ type: 'close-absence', now: Date.now() });
          else if (phase === 'word') dispatch({ type: 'resume-debate', now: Date.now() });
          else if (debateVote) return false;
          else if (phase === 'result') dispatch({ type: 'quit' });

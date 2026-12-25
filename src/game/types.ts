@@ -75,6 +75,12 @@ export type Vote = {
    until: number | null;
    resume: Debate;
 };
+export type Absence = {
+   kind: 'absence';
+   resume: Reveal | Debate | Vote;
+   pausedAt: number;
+   removed: string | null;
+};
 export type RoundPhase =
    | { kind: 'packages' }
    | Reveal
@@ -82,6 +88,7 @@ export type RoundPhase =
    | Debate
    | { kind: 'word'; resume: Debate }
    | Vote
+   | Absence
    | { kind: 'result'; end: RoundEnd };
 export type Match = {
    round: Round;

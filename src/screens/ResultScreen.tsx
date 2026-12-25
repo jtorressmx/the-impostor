@@ -179,6 +179,12 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
                      <RevealedRoles match={match} ids={previous} />
                   </View>
                ) : null}
+               {match.absent.length ? (
+                  <View style={styles.detailSection}>
+                     <Eyebrow>Ausentes sin puntos esta ronda</Eyebrow>
+                     <RevealedRoles match={match} ids={match.absent} />
+                  </View>
+               ) : null}
                {!civiliansWin || end.reason === 'dicha' ? (
                   <View style={styles.detailSection}>
                      <Eyebrow>{impostors.length === 1 ? 'Impostor' : 'Impostores'}</Eyebrow>

@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
 import { BackHandler, Platform, StyleSheet, View } from 'react-native';
 
+import { matchStatus } from '../game/rules';
 import type { GameAction } from '../game/state';
-import type { Match, Vote } from '../game/types';
+import type { Absence, Match, Vote } from '../game/types';
 import { voteStatus } from '../game/voting';
 import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
-import { Action, ConfirmationSheet, layout, Page } from '../ui/components';
+import { Action, ConfirmationSheet, layout, Page, Panel } from '../ui/components';
+import { ArrowLeftIcon } from '../ui/icons/UiIcons';
 import { usePresentation } from '../ui/Presentation';
 import { space } from '../ui/theme';
-import { PlayerChoice, RoundOptions } from './RoundControls';
+import { PlayerChoice, RevealedRoles, RoundOptions } from './RoundControls';
 import { VoteTimer } from './VoteTimer';
 
 type Props = { match: Match; dispatch: (action: GameAction) => void };
@@ -139,7 +141,92 @@ export function VoteScreen({ match, phase, dispatch }: Props & { phase: Vote }):
    );
 }
 
+/**
+ * Confirms a temporary departure and then shows only that player's role.
+ * @param props The paused round and host controls.
+ * @param props.match The current participants and roles.
+ * @param props.phase The interrupted activity and confirmed departure.
+ * @param props.dispatch Receives withdrawal or continuation actions.
+ * @returns The absence picker or its public result.
+ */
+export function AbsenceScreen({
+   match,
+   phase,
+   dispatch,
+}: Props & { phase: Absence }): ReactElement {
+   const { rotated } = usePresentation();
+   const { players, outcome } = matchStatus(match);
+   const [selected, setSelected] = useState<string | null>(null);
+   const chosen = players.find(({ id }) => id === selected);
+   const removed = phase.removed;
+   /**
+    * Closes the absence screen. Takes no input.
+    * @returns Nothing.
+    */
+   function close(): void {
+      dispatch({ type: 'close-absence', now: Date.now() });
+   }
+   return (
+      <Page
+         maxWidth={rotated ? 960 : 440}
+         footer={
+            removed ? (
+               <Action
+                  label={outcome ? 'Ver resultado' : 'Continuar'}
+                  variant="primary"
+                  onPress={close}
+               />
+            ) : (
+               <Action
+                  label={chosen ? `Retirar a ${chosen.name}` : 'Elige a un jugador'}
+                  variant="primary"
+                  disabled={!chosen}
+                  onPress={() => {
+                     if (chosen) dispatch({ type: 'withdraw', id: chosen.id });
+                  }}
+               />
+            )
+         }
+      >
+         {removed ? (
+            <View style={styles.absenceResult}>
+               <Text accessibilityRole="header" face="sans800" style={styles.absenceTitle}>
+                  Fuera de esta ronda
+               </Text>
+               <Panel>
+                  <RevealedRoles match={match} ids={[removed]} />
+                  <Text style={layout.muted}>
+                     Conserva sus puntos anteriores y vuelve en la siguiente ronda.
+                  </Text>
+               </Panel>
+            </View>
+         ) : (
+            <>
+               <View style={layout.row}>
+                  <Action label="Cancelar" variant="quiet" icon={ArrowLeftIcon} onPress={close} />
+               </View>
+               <Text accessibilityRole="header" face="sans800" style={styles.absenceTitle}>
+                  ¿Quién se ausentó?
+               </Text>
+               <Text style={layout.muted}>
+                  Al confirmar se mostrará su rol. No sumará puntos en esta ronda y volverá en la
+                  siguiente.
+               </Text>
+               <PlayerChoice players={players} selected={selected} onSelect={setSelected} />
+            </>
+         )}
+      </Page>
+   );
+}
+
 const styles = StyleSheet.create({
+   absenceResult: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      gap: space.lg,
+      paddingVertical: space.lg,
+   },
+   absenceTitle: { fontSize: typeSize.title },
    voteHeader: { paddingTop: space.md },
    compactHeader: { paddingTop: space.xs },
    compactTitle: { fontSize: typeSize.section },

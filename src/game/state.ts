@@ -22,6 +22,7 @@ import {
 } from './rules';
 import { defaultGameData } from './storage';
 import type {
+   Absence,
    Debate,
    GameData,
    GameState,
@@ -51,6 +52,8 @@ export type GameAction =
    | { type: 'next-role'; now: number }
    | { type: 'begin-debate'; now: number }
    | { type: 'pause-debate' | 'resume-debate' | 'start-poll'; now: number }
+   | { type: 'open-absence' | 'close-absence'; now: number }
+   | { type: 'withdraw'; id: string }
    | { type: 'resolve-expulsion'; guesserId: string | null; now: number }
    | { type: 'vote'; now: number }
    | { type: 'select-suspect'; id: string; now: number }
@@ -70,6 +73,9 @@ type MatchAction = Extract<
          | 'pause-debate'
          | 'start-poll'
          | 'resume-debate'
+         | 'open-absence'
+         | 'close-absence'
+         | 'withdraw'
          | 'select-suspect'
          | 'resolve-expulsion'
          | 'vote'
@@ -159,6 +165,54 @@ function revealAt(index: number, count: number, now: number): RoundPhase {
    return index < count
       ? { kind: 'reveal', index, seen: false, visible: false }
       : { kind: 'ready', until: now + COUNTDOWN_SECONDS * 1000, resume: null };
+}
+
+/**
+ * Restores the interrupted phase with the remaining players and time.
+ * @param match The round after the absence decision.
+ * @param phase The paused activity and confirmed departure, if any.
+ * @param now The time at which the host continued.
+ * @returns The adjusted phase.
+ */
+function afterAbsence(match: Match, phase: Absence, now: number): RoundPhase {
+   const { resume, removed } = phase;
+   const delay = Math.max(0, now - phase.pausedAt);
+   if (resume.kind === 'debate') return { ...resume, startedAt: resume.startedAt + delay };
+   if (resume.kind === 'vote') {
+      const ballots =
+         resume.ballots && removed
+            ? resume.ballots
+                 .filter(({ voterId }) => voterId !== removed)
+                 .map(({ voterId, choices }) => ({
+                    voterId,
+                    choices: choices.filter((id) => id !== removed),
+                 }))
+            : resume.ballots;
+      const { limit } = voteStatus(match, resume);
+      const previous = { ...match, absent: match.absent.filter((id) => id !== removed) };
+      const changedTurn = removed && voteStatus(previous, resume).voter?.id === removed;
+      return {
+         ...resume,
+         ballots,
+         until:
+            resume.until === null
+               ? null
+               : changedTurn
+                 ? now + match.round.voteSeconds * 1000
+                 : resume.until + delay,
+         selected: changedTurn
+            ? []
+            : resume.selected.filter((id) => id !== removed).slice(0, limit),
+      };
+   }
+   if (!removed) return resume;
+   const players = matchStatus(match).players;
+   const index = match.round.players
+      .filter(({ id }) => id === removed || !match.absent.includes(id))
+      .findIndex(({ id }) => id === removed);
+   return index === resume.index
+      ? revealAt(index, players.length, now)
+      : { ...resume, index: resume.index - Number(index < resume.index) };
 }
 
 /**
@@ -306,6 +360,51 @@ function play(state: GameState, action: MatchAction): GameState {
                  extraWordRound: phase.reason === 'vote-timeout',
               };
          return { ...state, match: { ...match, phase: debate } };
+      }
+      case 'open-absence': {
+         if (phase.kind !== 'reveal' && phase.kind !== 'debate' && phase.kind !== 'vote')
+            return state;
+         if (
+            phase.kind === 'debate' &&
+            (phase.pending || (!phase.overtime && action.now >= deadline(round, phase)))
+         )
+            return state;
+         if (phase.kind === 'vote' && phase.until !== null && action.now >= phase.until)
+            return state;
+         const resume = phase.kind === 'reveal' ? { ...phase, visible: false } : phase;
+         return {
+            ...state,
+            match: {
+               ...match,
+               phase: { kind: 'absence', pausedAt: action.now, resume, removed: null },
+            },
+         };
+      }
+      case 'withdraw': {
+         if (
+            phase.kind !== 'absence' ||
+            phase.removed !== null ||
+            !matchStatus(match).players.some(({ id }) => id === action.id)
+         )
+            return state;
+         return {
+            ...state,
+            match: {
+               ...match,
+               absent: [...match.absent, action.id],
+               phase: { ...phase, removed: action.id },
+            },
+         };
+      }
+      case 'close-absence': {
+         if (phase.kind !== 'absence') return state;
+         const { outcome } = matchStatus(match);
+         return outcome
+            ? finish(state, match, outcome)
+            : {
+                 ...state,
+                 match: { ...match, phase: afterAbsence(match, phase, action.now) },
+              };
       }
       case 'start-poll':
       case 'pause-debate':

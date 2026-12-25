@@ -81,6 +81,27 @@ export function QuitButton({
 }
 
 /**
+ * Pauses play to manage a player's absence.
+ * @param props The host controls.
+ * @param props.dispatch Receives the request to pause the active phase.
+ * @returns The withdrawal entry point.
+ */
+export function AbsenceButton({
+   dispatch,
+}: {
+   dispatch: (action: GameAction) => void;
+}): ReactElement {
+   return (
+      <Action
+         label="Retirar jugador"
+         variant="quiet"
+         style={styles.withdraw}
+         onPress={() => dispatch({ type: 'open-absence', now: Date.now() })}
+      />
+   );
+}
+
+/**
  * Groups secondary actions without obscuring the current ballot or clock.
  * @param props The available round controls.
  * @param props.dispatch Receives the selected round action.
@@ -123,6 +144,7 @@ export function RoundOptions({
                      }}
                   />
                ) : null}
+               <AbsenceButton dispatch={dispatch} />
                {!onReturn ? (
                   <Action
                      label="Salir de la ronda"
@@ -420,6 +442,7 @@ function CountdownFace({
 }
 
 const styles = StyleSheet.create({
+   withdraw: { flexShrink: 1, paddingHorizontal: space.xs },
    impostor: { color: color.danger },
    civil: { color: color.success },
    wordHeader: { paddingTop: space.inset },
