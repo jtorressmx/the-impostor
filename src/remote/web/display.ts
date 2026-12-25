@@ -269,10 +269,48 @@ window.addEventListener('pageshow', (event) => {
    if (event.persisted) connect();
 });
 
+/**
+ * Loads the phone's illustrations and typefaces before joining the live screen. Takes no input.
+ * @returns A promise that resolves after the initial load or a retry notice.
+ */
+async function start(): Promise<void> {
+   let loaded = 0;
+   const resources: Promise<unknown>[] = [
+      'ciudad',
+      'portada',
+      'impostor',
+      'civiles_ganan',
+      'impostores_ganan',
+   ].map((name) => {
+      const image = new Image();
+      image.src = name + '.webp';
+      return image.decode();
+   });
+   resources.push(
+      document.fonts.load('800 1em Bricolage'),
+      document.fonts.load('500 1em Bricolage'),
+      document.fonts.load('700 1em JetBrains')
+   );
+   try {
+      await Promise.all(
+         resources.map(async (resource) => {
+            await resource;
+            loaded++;
+            progress.setAttribute('value', String(loaded));
+         })
+      );
+   } catch {
+      element('message').textContent = 'Esperando los recursos del celular…';
+      window.setTimeout(start, 3500);
+      return;
+   }
+   element('message').textContent = 'Conectando con la partida…';
+   connect();
+}
 const theme = document.documentElement.style;
 for (const [key, value] of Object.entries(palette)) theme.setProperty('--' + key, value);
 for (const [key, value] of Object.entries(space)) theme.setProperty('--space-' + key, value + 'px');
 for (const [key, value] of Object.entries(radius))
    theme.setProperty('--radius-' + key, value + 'px');
 window.setInterval(tick, 100);
-connect();
+void start();
