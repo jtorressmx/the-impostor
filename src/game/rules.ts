@@ -269,11 +269,11 @@ function addStats(stats: Stats, id: string, round: Round, end: RoundEnd): Stats 
 }
 
 /**
- * Adds a finished round to the saved player standings.
+ * Records a completed round in the standings and recent role history.
  * @param data The currently saved standings.
  * @param round The completed round.
  * @param end The result and point deltas.
- * @returns The next saved data with the updated standings.
+ * @returns The updated standings and two latest groups of impostors.
  */
 export function recordRound(data: GameData, round: Round, end: RoundEnd): GameData {
    const ranking = new Map(Object.entries(data.ranking));
@@ -283,7 +283,14 @@ export function recordRound(data: GameData, round: Round, end: RoundEnd): GameDa
          ...addStats(ranking.get(player.id) ?? emptyStats(), player.id, round, end),
       });
    }
-   return { ...data, ranking: Object.fromEntries(ranking) };
+   const current = round.impostorIds.filter((id) =>
+      round.players.some((player) => player.id === id)
+   );
+   return {
+      ...data,
+      ranking: Object.fromEntries(ranking),
+      recentImpostors: [current, ...data.recentImpostors.slice(0, 1)],
+   };
 }
 
 /**
