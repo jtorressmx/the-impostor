@@ -1,7 +1,20 @@
-import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { Animated, PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactElement } from 'react';
+import { StyleSheet, View } from 'react-native';
+import {
+   GestureDetector,
+   GestureHandlerRootView,
+   usePanGesture,
+} from 'react-native-gesture-handler';
+import Animated, {
+   cancelAnimation,
+   useAnimatedReaction,
+   useAnimatedStyle,
+   useSharedValue,
+   withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import coverArt from '../assets/portada.png';
 import type { GameAction } from '../game/state';
@@ -21,8 +34,6 @@ import { AbsenceButton, QuitButton } from './RoundControls';
 type RevealPhase = Extract<RoundPhase, { kind: 'reveal' }>;
 type Props = { round: Round; phase: RevealPhase; dispatch: (action: GameAction) => void };
 const secretInset = space.md;
-const webTouch =
-   Platform.OS === 'web' ? { touchAction: 'none', overflow: 'hidden' as const } : undefined;
 
 /**
  * Shows each private card beneath the status bar before the debate.
@@ -33,14 +44,12 @@ const webTouch =
  * @returns The private handoff screen.
  */
 export function RevealScreen({ round, phase, dispatch }: Props): ReactElement {
-   const player = round.players[phase.index];
    const [dragging, setDragging] = useState(false);
    const next = round.players[phase.index + 1];
    const insets = useSafeAreaInsets();
    return (
-      <View style={styles.screen}>
+      <GestureHandlerRootView style={styles.screen}>
          <RoleCard
-            key={player.id}
             dragging={dragging}
             setDragging={setDragging}
             round={round}
@@ -83,7 +92,7 @@ export function RevealScreen({ round, phase, dispatch }: Props): ReactElement {
             {!dragging && !phase.visible ? <AbsenceButton dispatch={dispatch} /> : <View />}
             <QuitButton dispatch={dispatch} bottom />
          </View>
-      </View>
+      </GestureHandlerRootView>
    );
 }
 
@@ -106,7 +115,7 @@ function RoleCard({
 }: Props & { dragging: boolean; setDragging: (active: boolean) => void }): ReactElement {
    const reduced = useReducedMotion();
    const [liftDistance, setLiftDistance] = useState(0);
-   const [lift] = useState(() => new Animated.Value(0));
+   const lift = useSharedValue(0);
    const [secretHeight, setSecretHeight] = useState(0);
    const [wordEdge, setWordEdge] = useState(0);
    const { visible, index, seen } = phase;
@@ -130,17 +139,8 @@ function RoleCard({
    const onToggle = () => dispatch({ type: 'toggle-role' });
 
    useEffect(() => {
-      if (reduced) {
-         lift.setValue(visible ? -liftDistance : 0);
-         return;
-      }
-      const animation = Animated.timing(lift, {
-         toValue: visible ? -liftDistance : 0,
-         duration: 230,
-         useNativeDriver: false,
-      });
-      animation.start();
-      return () => animation.stop();
+      const target = visible ? -liftDistance : 0;
+      lift.set(reduced ? target : withTiming(target, { duration: screenMotion.tap }));
    }, [lift, liftDistance, reduced, visible]);
 
    useEffect(() => {
@@ -149,172 +149,171 @@ function RoleCard({
       return () => clearTimeout(timeout);
    }, [dispatch, visible]);
 
-   useEffect(() => {
-      if (!dragging || seen || !secretHeight || !wordEdge) return;
-      const threshold = Math.min(liftDistance * 0.7, secretHeight - wordEdge + secretInset);
-      /**
-       * Records a reveal when the cover clears the word.
-       * @param offset The vertical offset of the cover.
-       * @returns Nothing.
-       */
-      function checkReveal(offset: number): void {
-         if (-offset >= threshold) dispatch({ type: 'see-role' });
+   const threshold = Math.min(liftDistance * 0.7, secretHeight - wordEdge + secretInset);
+   const canReveal = dragging && !seen && secretHeight > 0 && wordEdge > 0;
+   useAnimatedReaction(
+      () => canReveal && -lift.get() >= threshold,
+      (revealed, previous) => {
+         if (revealed && !previous) scheduleOnRN(dispatch, { type: 'see-role' });
       }
-      lift.stopAnimation(checkReveal);
-      const listener = lift.addListener(({ value }) => checkReveal(value));
-      return () => lift.removeListener(listener);
-   }, [dispatch, dragging, lift, liftDistance, secretHeight, seen, wordEdge]);
+   );
 
-   const { panHandlers } = useMemo(() => {
-      /**
-       * Conceals the secret after a gesture. Takes no input.
-       * @returns Nothing.
-       */
-      const close = () => {
-         setDragging(false);
-         if (reduced) lift.setValue(0);
-         else
-            Animated.timing(lift, {
-               toValue: 0,
-               duration: screenMotion.tap,
-               useNativeDriver: false,
-            }).start();
-      };
-      return PanResponder.create({
-         onMoveShouldSetPanResponder: (_, { dx, dy }) =>
-            !visible && dy < -7 && Math.abs(dy) > Math.abs(dx),
-         onPanResponderGrant: () => {
-            setDragging(true);
-            lift.stopAnimation();
-         },
-         onPanResponderMove: (_, { dy }) => {
-            lift.setValue(-Math.max(0, Math.min(liftDistance, -dy)));
-         },
-         onPanResponderRelease: close,
-         onPanResponderTerminate: close,
-      });
-   }, [lift, liftDistance, reduced, visible, setDragging]);
+   /**
+    * Clears the private layout after a swipe. Takes no input.
+    * @returns Nothing.
+    */
+   function finishDrag(): void {
+      setDragging(false);
+      setSecretHeight(0);
+      setWordEdge(0);
+   }
+
+   const pan = usePanGesture({
+      enabled: !visible,
+      activeOffsetY: -7,
+      failOffsetX: [-14, 14],
+      onActivate: () => {
+         'worklet';
+         cancelAnimation(lift);
+         scheduleOnRN(setDragging, true);
+      },
+      onUpdate: ({ translationY }) => {
+         'worklet';
+         lift.set(Math.max(-liftDistance, Math.min(0, translationY)));
+      },
+      onDeactivate: () => {
+         'worklet';
+         lift.set(reduced ? 0 : withTiming(0, { duration: screenMotion.tap }));
+         scheduleOnRN(finishDrag);
+      },
+   });
+   const coverStyle = useAnimatedStyle(() => ({ transform: [{ translateY: lift.get() }] }));
 
    return (
-      <View
-         {...panHandlers}
-         style={[styles.scene, webTouch]}
-         onLayout={({ nativeEvent }) => setLiftDistance(nativeEvent.layout.height)}
-         accessible
-         accessibilityRole="button"
-         tabIndex={0}
-         accessibilityLabel={visible ? `${secretLabel}. ${actionLabel}` : actionLabel}
-         accessibilityHint={
-            visible ? 'Activa para ocultarla' : 'Desliza hacia arriba y mantén para ver tu palabra'
-         }
-         accessibilityActions={[{ name: 'activate', label: actionLabel }]}
-         onAccessibilityAction={({ nativeEvent }) => {
-            if (nativeEvent.actionName === 'activate') onToggle();
-         }}
-         onAccessibilityTap={onToggle}
-         onKeyDown={(event) => {
-            const key = event.nativeEvent.key;
-            if (key === 'Enter' || key === ' ' || key === (visible ? 'ArrowDown' : 'ArrowUp')) {
-               event.preventDefault();
-               if (!event.nativeEvent.repeat) onToggle();
+      <GestureDetector gesture={pan} touchAction="none">
+         <View
+            style={styles.scene}
+            onLayout={({ nativeEvent }) => setLiftDistance(nativeEvent.layout.height)}
+            accessible
+            accessibilityRole="button"
+            tabIndex={0}
+            accessibilityLabel={visible ? `${secretLabel}. ${actionLabel}` : actionLabel}
+            accessibilityHint={
+               visible
+                  ? 'Activa para ocultarla'
+                  : 'Desliza hacia arriba y mantén para ver tu palabra'
             }
-         }}
-      >
-         {dragging || visible ? (
-            <View
-               style={[styles.secret, visible && styles.centerSecret]}
-               aria-hidden
-               importantForAccessibility="no-hide-descendants"
-               onLayout={({ nativeEvent }) => {
-                  setSecretHeight(nativeEvent.layout.height);
-               }}
-            >
-               <View style={styles.revealedIcon}>
-                  <GamePiece name={impostor ? 'impostor' : 'player'} side={size.primaryButton} />
-               </View>
-               {impostor ? null : (
-                  <Text style={[styles.secretIntro, { color: roleColor }]}>
-                     La palabra secreta es
-                  </Text>
-               )}
-               <Text
-                  face="sans800"
-                  adjustsFontSizeToFit
-                  numberOfLines={2}
-                  onLayout={({ nativeEvent: { layout } }) =>
-                     setWordEdge(layout.y + layout.height * 0.3)
-                  }
-                  style={[
-                     styles.word,
-                     !seen && styles.unseenWord,
-                     { fontSize: impostor ? 44 : wordSize, color: roleColor },
-                  ]}
-               >
-                  {impostor ? 'Impostor' : round.word}
-               </Text>
-               {showsHint ? (
-                  <Text
-                     face="sans700"
-                     style={[styles.hint, { color: roleColor }, !seen && styles.unseenWord]}
-                  >
-                     Pista: {round.hint}
-                  </Text>
-               ) : null}
-            </View>
-         ) : null}
-         <Animated.View
-            pointerEvents="none"
-            aria-hidden
-            style={[styles.cover, { transform: [{ translateY: lift }] }]}
+            accessibilityActions={[{ name: 'activate', label: actionLabel }]}
+            onAccessibilityAction={({ nativeEvent }) => {
+               if (nativeEvent.actionName === 'activate') onToggle();
+            }}
+            onAccessibilityTap={onToggle}
+            onKeyDown={(event) => {
+               const key = event.nativeEvent.key;
+               if (key === 'Enter' || key === ' ' || key === (visible ? 'ArrowDown' : 'ArrowUp')) {
+                  event.preventDefault();
+                  if (!event.nativeEvent.repeat) onToggle();
+               }
+            }}
          >
-            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-               <Defs>
-                  <LinearGradient id="curtain-light" x2="0%" y2="100%">
-                     <Stop offset="0%" stopColor={curtain.top} />
-                     <Stop offset="52%" stopColor={curtain.middle} />
-                     <Stop offset="100%" stopColor={curtain.base} />
-                  </LinearGradient>
-                  <RadialGradient id="curtain-glow" cx="50%" cy="58%" rx="48%" ry="40%">
-                     <Stop offset="0%" stopColor={curtain.glow} stopOpacity={0.52} />
-                     <Stop offset="100%" stopColor={curtain.glow} stopOpacity={0} />
-                  </RadialGradient>
-               </Defs>
-               <Rect width="100%" height="100%" fill="url(#curtain-light)" />
-               <Rect width="100%" height="100%" fill="url(#curtain-glow)" />
-            </Svg>
-            <Starlight />
-            <Entrance
-               variant="fade"
-               style={[styles.owner, { paddingTop: insets.top + size.primaryButton }]}
-            >
-               <Text face="sans800" numberOfLines={1} adjustsFontSizeToFit style={styles.name}>
-                  {player.name}
-               </Text>
-            </Entrance>
-            <View style={styles.artStage}>
-               <GameIllustration source={coverArt} style={styles.curtainArt} />
-            </View>
-            <Svg style={styles.curtainFade} width="100%" height="38%">
-               <Defs>
-                  <LinearGradient id="curtain-fade" x2="0%" y2="100%">
-                     <Stop offset="0%" stopColor={curtain.base} stopOpacity={0} />
-                     <Stop offset="26%" stopColor={curtain.base} stopOpacity={0.16} />
-                     <Stop offset="63%" stopColor={curtain.base} stopOpacity={1} />
-                     <Stop offset="100%" stopColor={curtain.base} />
-                  </LinearGradient>
-               </Defs>
-               <Rect width="100%" height="100%" fill="url(#curtain-fade)" />
-            </Svg>
-            <View style={styles.swipe}>
-               <View style={styles.up}>
-                  <ChevronDownIcon size={size.iconLarge} color={color.accent} />
+            {dragging || visible ? (
+               <View
+                  style={[styles.secret, visible && styles.centerSecret]}
+                  aria-hidden
+                  importantForAccessibility="no-hide-descendants"
+                  onLayout={({ nativeEvent }) => {
+                     setSecretHeight(nativeEvent.layout.height);
+                  }}
+               >
+                  <View style={styles.revealedIcon}>
+                     <GamePiece name={impostor ? 'impostor' : 'player'} side={size.primaryButton} />
+                  </View>
+                  {impostor ? null : (
+                     <Text style={[styles.secretIntro, { color: roleColor }]}>
+                        La palabra secreta es
+                     </Text>
+                  )}
+                  <Text
+                     face="sans800"
+                     adjustsFontSizeToFit
+                     numberOfLines={2}
+                     onLayout={({ nativeEvent: { layout } }) =>
+                        setWordEdge(layout.y + layout.height * 0.3)
+                     }
+                     style={[
+                        styles.word,
+                        !seen && styles.unseenWord,
+                        { fontSize: impostor ? 44 : wordSize, color: roleColor },
+                     ]}
+                  >
+                     {impostor ? 'Impostor' : round.word}
+                  </Text>
+                  {showsHint ? (
+                     <Text
+                        face="sans700"
+                        style={[styles.hint, { color: roleColor }, !seen && styles.unseenWord]}
+                     >
+                        Pista: {round.hint}
+                     </Text>
+                  ) : null}
                </View>
-               <Text face="sans700" style={styles.swipeText}>
-                  {dragging ? 'Mantén para ver' : seen ? 'Volver a ver' : 'Desliza hacia arriba'}
-               </Text>
-            </View>
-         </Animated.View>
-      </View>
+            ) : null}
+            <Animated.View
+               pointerEvents="none"
+               aria-hidden
+               renderToHardwareTextureAndroid={dragging || visible}
+               style={[styles.cover, coverStyle]}
+            >
+               <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+                  <Defs>
+                     <LinearGradient id="curtain-light" x2="0%" y2="100%">
+                        <Stop offset="0%" stopColor={curtain.top} />
+                        <Stop offset="52%" stopColor={curtain.middle} />
+                        <Stop offset="100%" stopColor={curtain.base} />
+                     </LinearGradient>
+                     <RadialGradient id="curtain-glow" cx="50%" cy="58%" rx="48%" ry="40%">
+                        <Stop offset="0%" stopColor={curtain.glow} stopOpacity={0.52} />
+                        <Stop offset="100%" stopColor={curtain.glow} stopOpacity={0} />
+                     </RadialGradient>
+                  </Defs>
+                  <Rect width="100%" height="100%" fill="url(#curtain-light)" />
+                  <Rect width="100%" height="100%" fill="url(#curtain-glow)" />
+               </Svg>
+               <Starlight />
+               <Entrance
+                  key={player.id}
+                  variant="fade"
+                  style={[styles.owner, { paddingTop: insets.top + size.primaryButton }]}
+               >
+                  <Text face="sans800" numberOfLines={1} adjustsFontSizeToFit style={styles.name}>
+                     {player.name}
+                  </Text>
+               </Entrance>
+               <View style={styles.artStage}>
+                  <GameIllustration source={coverArt} style={styles.curtainArt} />
+               </View>
+               <Svg style={styles.curtainFade} width="100%" height="38%">
+                  <Defs>
+                     <LinearGradient id="curtain-fade" x2="0%" y2="100%">
+                        <Stop offset="0%" stopColor={curtain.base} stopOpacity={0} />
+                        <Stop offset="26%" stopColor={curtain.base} stopOpacity={0.16} />
+                        <Stop offset="63%" stopColor={curtain.base} stopOpacity={1} />
+                        <Stop offset="100%" stopColor={curtain.base} />
+                     </LinearGradient>
+                  </Defs>
+                  <Rect width="100%" height="100%" fill="url(#curtain-fade)" />
+               </Svg>
+               <View style={styles.swipe}>
+                  <View style={styles.up}>
+                     <ChevronDownIcon size={size.iconLarge} color={color.accent} />
+                  </View>
+                  <Text face="sans700" style={styles.swipeText}>
+                     {dragging ? 'Mantén para ver' : seen ? 'Volver a ver' : 'Desliza hacia arriba'}
+                  </Text>
+               </View>
+            </Animated.View>
+         </View>
+      </GestureDetector>
    );
 }
 
