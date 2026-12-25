@@ -67,7 +67,11 @@ const instructions = [
    ],
    [
       'Debate y expulsa',
-      'Mientras corre el tiempo pueden expulsar a quien les parezca sospechoso y se revela su rol. Los civiles ganan al expulsar a todos los impostores. Los impostores ganan si superan a los civiles o solo quedan un impostor y un civil. Un empate de dos o más por bando permite seguir jugando.',
+      'Definan cuántas personas expulsar en Ajustes de partida. Si ya hay acuerdo, elijan «Expulsión directa» en las opciones del debate. Los civiles ganan al expulsar a todos los impostores. Los impostores ganan si superan a los civiles o quedan uno contra uno. Un empate de dos o más por bando permite seguir jugando.',
+   ],
+   [
+      'Vota por turnos',
+      'Pasen el celular. Cada jugador elige a uno o dos sospechosos. Si hay empate por el último puesto, se decide por sorteo. Con tiempo de votación, cada jugador tiene su propio turno y si se le acaba el tiempo, pasa al siguiente.',
    ],
    [
       'Votación final',
