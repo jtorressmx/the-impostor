@@ -20,6 +20,7 @@ import {
 } from '../game/rules';
 import { startRoundAction, type GameAction } from '../game/state';
 import type { GameData } from '../game/types';
+import { RemoteViewButton } from '../remote/RemoteView';
 import { Stepper } from '../theme/components';
 import { ThemeText as Text } from '../theme/fonts';
 import { depth, size, typeSize } from '../theme/tokens';
@@ -71,7 +72,7 @@ const instructions = [
    ],
    [
       'Vota por turnos',
-      'Pasen el celular. Cada jugador elige a uno o dos sospechosos. Si hay empate por el último puesto, se decide por sorteo. Con tiempo de votación, cada jugador tiene su propio turno y si se le acaba el tiempo, pasa al siguiente.',
+      'Pasen el celular. Cada jugador elige a uno o dos sospechosos. La vista en vivo muestra el turno y los más votados. Si hay empate por el último puesto, se decide por sorteo. Con tiempo de votación, cada jugador tiene su propio turno y si se le acaba el tiempo, pasa al siguiente.',
    ],
    [
       'Votación final',
@@ -275,7 +276,7 @@ function RulesPage({
 }
 
 /**
- * Configures the game before dealing roles.
+ * Configures the game and optional spectator display before dealing roles.
  * @param props The persistent settings and actions.
  * @param props.data The settings and standings.
  * @param props.dispatch Receives settings or round actions.
@@ -446,6 +447,7 @@ export function SetupScreen({
                large={wide}
                onPress={() => dispatch({ type: 'ranking', open: true })}
             />
+            <RemoteViewButton />
          </View>
          {sheet === 'impostors' ? (
             <Sheet
