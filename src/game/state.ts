@@ -43,7 +43,8 @@ export type GameAction =
    | { type: 'vote'; now: number }
    | { type: 'confirm-vote'; ids: string[]; now: number }
    | { type: 'vote-timeout'; now: number }
-   | { type: 'guess'; id: string; now: number };
+   | { type: 'open-word'; now: number }
+   | { type: 'confirm-word'; id: string; announced: boolean };
 
 type MatchAction = Extract<
    GameAction,
@@ -61,7 +62,8 @@ type MatchAction = Extract<
          | 'vote'
          | 'confirm-vote'
          | 'vote-timeout'
-         | 'guess';
+         | 'open-word'
+         | 'confirm-word';
    }
 >;
 
@@ -228,6 +230,8 @@ function play(state: GameState, action: MatchAction): GameState {
             return state;
          return { ...state, match: { ...match, phase: { ...phase, pausedAt: action.now } } };
       case 'resume-debate':
+         if (phase.kind === 'word')
+            return { ...state, match: { ...match, phase: resumeDebate(phase.resume, action.now) } };
          if (phase.kind !== 'debate' || phase.pausedAt === null || phase.pending) return state;
          return { ...state, match: { ...match, phase: resumeDebate(phase, action.now) } };
       case 'expel': {
@@ -325,23 +329,45 @@ function play(state: GameState, action: MatchAction): GameState {
             ? finish(state, updated, { winner: 'impostores', reason: 'tiempo' })
             : finish(state, updated, { winner: 'civiles', reason: 'atrapados' });
       }
-      case 'guess': {
-         const allowed =
-            round.impostorGuess &&
-            phase.kind === 'debate' &&
-            phase.pausedAt === null &&
-            (round.seconds === 0 || action.now < deadline(round, phase));
-         return allowed && matchStatus(match).impostorIds.includes(action.id)
-            ? finishGuess(state, match, action.id)
-            : state;
+      case 'open-word': {
+         if (
+            phase.kind !== 'debate' ||
+            phase.pausedAt !== null ||
+            (!phase.overtime && round.seconds > 0 && action.now >= deadline(round, phase))
+         )
+            return state;
+         return {
+            ...state,
+            match: {
+               ...match,
+               phase: {
+                  kind: 'word',
+                  resume: { ...phase, pausedAt: action.now },
+               },
+            },
+         };
+      }
+      case 'confirm-word': {
+         if (phase.kind !== 'word' || (action.announced && !round.impostorGuess)) return state;
+         const { players, impostorIds } = matchStatus(match);
+         if (!players.some(({ id }) => id === action.id)) return state;
+         const impostor = impostorIds.includes(action.id);
+         if (impostor && action.announced) {
+            return finishGuess(state, match, action.id);
+         }
+         return finish(state, match, {
+            winner: impostor ? 'civiles' : 'impostores',
+            reason: 'dicha',
+            speakerId: action.id,
+         });
       }
    }
 }
 
 /**
- * Resumes the debate without counting time spent on an expulsion vote.
+ * Resumes the debate without counting time spent on a paused action.
  * @param debate The paused debate.
- * @param now The time at which the vote was closed or resolved.
+ * @param now The time at which the host resumed play.
  * @returns The running debate with its remaining time preserved.
  */
 function resumeDebate(debate: Debate, now: number): Debate {

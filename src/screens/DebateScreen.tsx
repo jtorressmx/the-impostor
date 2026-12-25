@@ -14,7 +14,7 @@ import { ArrowLeftIcon, ArrowRightIcon, BulbIcon } from '../ui/icons/UiIcons';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
 import { Entrance } from '../ui/ScreenTransition';
 import { color, radius, space } from '../ui/theme';
-import { GuessScreen, PlayerChoice, QuitButton, ResultCountdown } from './RoundControls';
+import { PlayerChoice, QuitButton, ResultCountdown } from './RoundControls';
 import { VoteTimer } from './VoteTimer';
 
 const ring = 124;
@@ -35,7 +35,7 @@ const ticks = Array.from({ length: 60 }, (_, index) => {
 type Props = { match: Match; phase: Debate; dispatch: (action: GameAction) => void };
 
 /**
- * Runs the wall-clock debate, expulsions and guess actions.
+ * Runs the debate clock, voting and word reports.
  * @param props The current match and phase.
  * @param props.match The active round and expelled players.
  * @param props.phase The timer and unresolved expulsion, if any.
@@ -45,8 +45,7 @@ type Props = { match: Match; phase: Debate; dispatch: (action: GameAction) => vo
 export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    const { rotated } = usePresentation();
    const { height } = useWindowDimensions();
-   const compact = rotated && height < size.compactHeight;
-   const [guessOpen, setGuessOpen] = useState(false);
+   const compact = height < (rotated ? size.compactHeight : size.compactHeight + size.swatch * 2);
    const { round, expelled } = match;
    const clock = useDebateClock(round, phase);
    const remaining = matchStatus(match);
@@ -60,14 +59,13 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
          dispatch({ type: 'vote', now: Date.now() });
    }, [clock.timeUp, dispatch, phase.pausedAt, phase.overtime]);
    useEffect(() => {
-      if (Platform.OS !== 'android' || (phase.pausedAt === null && !guessOpen)) return;
+      if (Platform.OS !== 'android' || phase.pausedAt === null) return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-         if (guessOpen) setGuessOpen(false);
-         else if (!phase.pending) dispatch({ type: 'resume-debate', now: Date.now() });
+         if (!phase.pending) dispatch({ type: 'resume-debate', now: Date.now() });
          return true;
       });
       return () => subscription.remove();
-   }, [dispatch, guessOpen, phase.pausedAt, phase.pending]);
+   }, [dispatch, phase.pausedAt, phase.pending]);
    if (choosingExpulsion) {
       return (
          <ExpulsionPicker
@@ -96,19 +94,6 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                }
             />
          </ResultCountdown>
-      );
-   }
-   if (round.impostorGuess && guessOpen && !clock.timeUp && phase.pausedAt === null) {
-      return (
-         <GuessScreen
-            players={remaining.players}
-            impostorIds={remaining.impostorIds}
-            onClose={() => setGuessOpen(false)}
-            onConfirm={(id) => {
-               dispatch({ type: 'guess', id, now: Date.now() });
-               setGuessOpen(false);
-            }}
-         />
       );
    }
    return (
@@ -220,11 +205,11 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                      onPress={() => dispatch({ type: 'pause-debate', now: Date.now() })}
                   />
                ) : null}
-               {round.impostorGuess && !clock.timeUp ? (
+               {!clock.timeUp || phase.overtime ? (
                   <Action
-                     label="Los impostores adivinaron la palabra"
+                     label="Alguien dijo la palabra"
                      variant="secondary"
-                     onPress={() => setGuessOpen(true)}
+                     onPress={() => dispatch({ type: 'open-word', now: Date.now() })}
                   />
                ) : null}
             </View>

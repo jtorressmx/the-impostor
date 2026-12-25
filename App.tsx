@@ -14,6 +14,7 @@ import logo from './src/assets/impostor.png';
 import pieces from './src/assets/piezas.png';
 import cover from './src/assets/portada.png';
 import { getPackages } from './src/game/categories';
+import { matchStatus } from './src/game/rules';
 import type { GameAction } from './src/game/state';
 import type { GameState } from './src/game/types';
 import { useGame } from './src/game/useGame';
@@ -23,7 +24,12 @@ import { RoundPackagesScreen } from './src/screens/PackageScreens';
 import { RankingScreen } from './src/screens/RankingScreen';
 import { ResultScreen } from './src/screens/ResultScreen';
 import { RevealScreen } from './src/screens/RevealScreen';
-import { DebateCountdown, QuitConfirmation, ResultCountdown } from './src/screens/RoundControls';
+import {
+   DebateCountdown,
+   QuitConfirmation,
+   ResultCountdown,
+   WordScreen,
+} from './src/screens/RoundControls';
 import { SetupScreen } from './src/screens/SetupScreen';
 import { VoteScreen } from './src/screens/VotingScreens';
 import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
@@ -90,6 +96,14 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
       }
       case 'debate':
          return <DebateScreen match={match} phase={phase} dispatch={dispatch} />;
+      case 'word':
+         return (
+            <WordScreen
+               players={matchStatus(match).players}
+               canGuess={match.round.impostorGuess}
+               dispatch={dispatch}
+            />
+         );
       case 'vote':
          return <VoteScreen match={match} dispatch={dispatch} />;
       case 'result': {
@@ -122,7 +136,7 @@ function GameStartup(): ReactElement {
    const rankingOpen = state?.rankingOpen;
    const { rotated } = usePresentation();
    const landscapeAllowed =
-      phase === 'vote' || phase === 'debate' || phase === 'result' || phase === 'ready';
+      phase === 'vote' || phase === 'word' || phase === 'debate' || phase === 'result' || phase === 'ready';
 
    useEffect(() => {
       if (resourcesReady) return;
@@ -148,6 +162,7 @@ function GameStartup(): ReactElement {
       if (Platform.OS !== 'android') return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
          if (rankingOpen) dispatch({ type: 'ranking', open: false });
+         else if (phase === 'word') dispatch({ type: 'resume-debate', now: Date.now() });
          else if (phase === 'result') dispatch({ type: 'quit' });
          else if (phase) setQuitOpen(true);
          else return false;

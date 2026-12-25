@@ -62,6 +62,7 @@ export type RoundPhase =
    | { kind: 'reveal'; index: number; visible: boolean; seen: boolean }
    | { kind: 'ready'; until: number; resume: Debate | null; reason?: 'vote-timeout' }
    | Debate
+   | { kind: 'word'; resume: Debate }
    | { kind: 'vote'; until: number | null; resume: Debate }
    | { kind: 'result'; end: RoundEnd };
 export type Match = { round: Round; expelled: string[]; phase: RoundPhase };

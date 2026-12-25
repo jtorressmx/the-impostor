@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import impostorWin from '../assets/impostores_ganan.png';
-import { COUNTDOWN_SECONDS } from '../game/rules';
+import { COUNTDOWN_SECONDS, POINTS } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { Player } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
@@ -14,13 +13,12 @@ import {
    IconAction,
    layout,
    Page,
-   Panel,
+   ToggleRow,
 } from '../ui/components';
 import { ScreenSurface } from '../ui/GameBackdrop';
-import { GameIllustration } from '../ui/GameIllustration';
 import { GamePiece } from '../ui/GamePiece';
-import { ArrowLeftIcon, CheckIcon, CloseIcon } from '../ui/icons/UiIcons';
-import { PresentationControls, usePresentation } from '../ui/Presentation';
+import { ArrowLeftIcon, BulbIcon, CheckIcon, CloseIcon } from '../ui/icons/UiIcons';
+import { usePresentation } from '../ui/Presentation';
 import { Entrance, ScreenTransition } from '../ui/ScreenTransition';
 import { color, radius, space } from '../ui/theme';
 
@@ -169,104 +167,66 @@ export function PlayerChoice({
    );
 }
 
-type GuessProps = {
-   players: Player[];
-   impostorIds: string[];
-   description?: string;
-   onConfirm: (id: string) => void;
-   onClose: () => void;
-};
-
 /**
- * Confirms that a remaining impostor guessed the secret word.
- * @param props The eligible players and confirmation actions.
- * @param props.players The players still in the round.
- * @param props.impostorIds The hidden impostors still in play.
- * @param props.description The outcome if the guess is confirmed.
- * @param props.onConfirm Receives the impostor who guessed correctly.
- * @param props.onClose Dismisses the confirmation.
- * @returns The guess confirmation screen over the shared game background.
+ * Confirms who said the word without exposing any private roles.
+ * @param props The report and active roster.
+ * @param props.players The participants still playing.
+ * @param props.canGuess Whether the rules allow announced guesses.
+ * @param props.dispatch Receives the confirmed speaker or a request to resume.
+ * @returns The private speaker selection and confirmation.
  */
-export function GuessScreen({
+export function WordScreen({
    players,
-   impostorIds,
-   description = 'La ronda termina ahora y ganan los impostores.',
-   onConfirm,
-   onClose,
-}: GuessProps): ReactElement {
+   canGuess,
+   dispatch,
+}: {
+   players: Player[];
+   canGuess: boolean;
+   dispatch: (action: GameAction) => void;
+}): ReactElement {
    const { rotated } = usePresentation();
    const [selected, setSelected] = useState<string | null>(null);
-   const single = impostorIds.length === 1;
-   const guesser = single ? impostorIds[0] : selected;
-   const valid = guesser !== null && impostorIds.includes(guesser);
-   const chosen = players.find(({ id }) => id === selected);
+   const [announced, setAnnounced] = useState(false);
+   const speaker = players.find(({ id }) => id === selected);
    return (
       <Page
-         maxWidth={rotated ? 960 : 440}
+         maxWidth={rotated ? size.content : size.sheet}
          footer={
-            <View style={[layout.stack, rotated && styles.guessFooter]}>
-               <Action
-                  label="Confirmar acierto"
-                  style={rotated && layout.fill}
-                  variant="primary"
-                  disabled={!valid}
-                  onPress={() => {
-                     if (valid && guesser) onConfirm(guesser);
-                  }}
-               />
-               <Action
-                  label="Volver a la discusión"
-                  variant="quiet"
-                  style={rotated && layout.fill}
-                  onPress={onClose}
-               />
-            </View>
+            <Action
+               label={speaker ? 'Confirmar y terminar' : 'Elige a un jugador'}
+               variant="primary"
+               disabled={!speaker}
+               onPress={() => {
+                  if (speaker) dispatch({ type: 'confirm-word', id: speaker.id, announced });
+               }}
+            />
          }
       >
-         <View style={[styles.guessHeader, rotated && styles.horizontalGuessHeader]}>
-            <IconAction icon={ArrowLeftIcon} label="Volver al debate" onPress={onClose} />
-            <PresentationControls />
+         <View style={[layout.row, styles.wordHeader]}>
+            <IconAction
+               label="Volver al debate"
+               icon={ArrowLeftIcon}
+               onPress={() => dispatch({ type: 'resume-debate', now: Date.now() })}
+            />
+            <Text accessibilityRole="header" face="sans800" style={styles.wordTitle}>
+               ¿Quién dijo la palabra?
+            </Text>
          </View>
-         <View style={[styles.guessBody, rotated && styles.horizontalGuessBody]}>
-            <View style={[styles.guessIntro, rotated && styles.guessColumn]}>
-               <GameIllustration
-                  fadeBottom
-                  source={impostorWin}
-                  style={rotated ? styles.horizontalGuessArt : styles.guessArt}
-               />
-               <Text
-                  accessibilityRole="header"
-                  face="sans800"
-                  style={[styles.guessTitle, rotated && styles.compactGuessTitle]}
-               >
-                  ¿Adivinaron la palabra?
-               </Text>
-            </View>
-            <View style={[layout.stack, rotated && styles.guessColumn]}>
-               <Panel>
-                  <Eyebrow>Al confirmar</Eyebrow>
-                  <Text style={layout.muted}>{description}</Text>
-               </Panel>
-               {!single ? (
-                  <View style={layout.stack}>
-                     <Text face="sans700" style={styles.guessQuestion}>
-                        ¿Quién la adivinó?
-                     </Text>
-                     <PlayerChoice
-                        players={players}
-                        selected={selected}
-                        onSelect={setSelected}
-                        square
-                     />
-                  </View>
-               ) : null}
-               {chosen && !valid ? (
-                  <Text accessibilityLiveRegion="polite" style={layout.error}>
-                     {chosen.name} no es impostor. Solo un impostor puede adivinar la palabra.
-                  </Text>
-               ) : null}
-            </View>
-         </View>
+         {canGuess ? (
+            <ToggleRow
+               title="Anunció que la adivinó"
+               icon={BulbIcon}
+               description="Solo cuenta si el impostor lo anunció antes de decir la palabra."
+               checked={announced}
+               onChange={setAnnounced}
+            />
+         ) : null}
+         <Text style={layout.muted}>
+            {announced
+               ? `Si un impostor lo anunció antes de decirla, gana ${POINTS.impostorGuess} puntos. Si la dijo un civil, cada impostor gana ${POINTS.impostorEscape} puntos.`
+               : `Si la dijo un impostor, cada civil gana ${POINTS.civilWin} punto. Si la dijo un civil, cada impostor gana ${POINTS.impostorEscape} puntos.`}
+         </Text>
+         <PlayerChoice players={players} selected={selected} onSelect={setSelected} />
       </Page>
    );
 }
@@ -393,28 +353,8 @@ function CountdownFace({
 }
 
 const styles = StyleSheet.create({
-   guessBody: { flexGrow: 1, justifyContent: 'center', gap: space.lg, paddingBottom: space.md },
-   horizontalGuessBody: { flexDirection: 'row', alignItems: 'center' },
-   guessIntro: { alignItems: 'center', gap: space.md },
-   guessColumn: { flex: 1, minWidth: 0 },
-   guessArt: { height: size.swatch * 3 },
-   horizontalGuessArt: { height: size.swatch * 2 },
-   guessFooter: { flexDirection: 'row' },
-   horizontalGuessHeader: {
-      height: 48,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-   },
-   compactGuessTitle: { fontSize: typeSize.section },
-   guessHeader: {
-      height: size.primaryButton,
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-   },
-   guessTitle: { fontSize: typeSize.display, textAlign: 'center' },
-   guessQuestion: { fontSize: typeSize.section },
+   wordHeader: { paddingTop: space.inset },
+   wordTitle: { flex: 1, fontSize: typeSize.section },
    countdown: {
       flex: 1,
       alignItems: 'center',
