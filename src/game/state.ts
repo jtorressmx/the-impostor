@@ -29,7 +29,9 @@ import type {
    Player,
    RoundPhase,
    Setup,
+   Vote,
 } from './types';
+import { voteStatus } from './voting';
 
 export type GameAction =
    | { type: 'setup'; patch: Partial<Omit<Setup, 'players'>> }
@@ -48,11 +50,10 @@ export type GameAction =
    | { type: 'next-role'; now: number }
    | { type: 'begin-debate'; now: number }
    | { type: 'pause-debate' | 'resume-debate'; now: number }
-   | { type: 'expel'; id: string; now: number }
-   | { type: 'resolve-expulsion'; guessed: boolean; now: number }
+   | { type: 'resolve-expulsion'; guesserId: string | null; now: number }
    | { type: 'vote'; now: number }
-   | { type: 'confirm-vote'; ids: string[]; now: number }
-   | { type: 'vote-timeout'; now: number }
+   | { type: 'select-suspect'; id: string; now: number }
+   | { type: 'confirm-vote' | 'vote-timeout'; now: number; seed: number }
    | { type: 'open-word'; now: number }
    | { type: 'confirm-word'; id: string; announced: boolean };
 
@@ -67,7 +68,7 @@ type MatchAction = Extract<
          | 'begin-debate'
          | 'pause-debate'
          | 'resume-debate'
-         | 'expel'
+         | 'select-suspect'
          | 'resolve-expulsion'
          | 'vote'
          | 'confirm-vote'
@@ -159,6 +160,54 @@ function revealAt(index: number, count: number, now: number): RoundPhase {
 }
 
 /**
+ * Advances a voting turn or resolves the entire ballot at once.
+ * @param state The active session.
+ * @param match The eligible participants and round rules.
+ * @param phase The current ballot.
+ * @param action The confirmation or expiration event.
+ * @returns The next vote, resumed debate or result.
+ */
+function settleVote(
+   state: GameState,
+   match: Match,
+   phase: Vote,
+   action: Extract<MatchAction, { type: 'confirm-vote' | 'vote-timeout' }>
+): GameState {
+   const { now } = action;
+   const expired = phase.until !== null && now >= phase.until;
+   if (expired !== (action.type === 'vote-timeout')) return state;
+   const { candidates, required, limit } = voteStatus(match, phase);
+   const choices = expired ? [] : phase.selected;
+   if (
+      choices.length > limit ||
+      candidates.filter(({ id }) => choices.includes(id)).length !== choices.length
+   )
+      return state;
+   const ids = choices;
+   if (!expired && choices.length !== required) return state;
+   if (!ids.length) {
+      return {
+         ...state,
+         match: {
+            ...match,
+            phase: {
+               kind: 'ready',
+               until: now + COUNTDOWN_SECONDS * 1000,
+               resume: phase.resume,
+               reason: 'vote-timeout',
+            },
+         },
+      };
+   }
+   const updated = { ...match, expelled: [...ids, ...match.expelled] };
+   const { outcome } = matchStatus(updated);
+   if (phase.final && outcome?.winner !== 'civiles')
+      return finish(state, updated, { winner: 'impostores', reason: 'tiempo' }, null, ids);
+   if (outcome) return finish(state, updated, outcome, null, ids);
+   return { ...state, match: { ...updated, phase: { ...phase.resume, pending: ids } } };
+}
+
+/**
  * Applies an action for the current stage of a round.
  * @param state The current session.
  * @param action The requested round transition.
@@ -167,7 +216,7 @@ function revealAt(index: number, count: number, now: number): RoundPhase {
 function play(state: GameState, action: MatchAction): GameState {
    const { match } = state;
    if (!match || state.rankingOpen) return state;
-   const { phase, round, expelled } = match;
+   const { phase, round } = match;
 
    switch (action.type) {
       case 'confirm-packages': {
@@ -243,66 +292,17 @@ function play(state: GameState, action: MatchAction): GameState {
          return { ...state, match: { ...match, phase: debate } };
       }
       case 'pause-debate':
-         if (
-            phase.kind !== 'debate' ||
-            phase.pausedAt !== null ||
-            (round.seconds > 0 && action.now >= deadline(round, phase))
-         )
-            return state;
-         return { ...state, match: { ...match, phase: { ...phase, pausedAt: action.now } } };
-      case 'resume-debate':
-         if (phase.kind === 'word')
-            return { ...state, match: { ...match, phase: resumeDebate(phase.resume, action.now) } };
-         if (phase.kind !== 'debate' || phase.pausedAt === null || phase.pending) return state;
-         return { ...state, match: { ...match, phase: resumeDebate(phase, action.now) } };
-      case 'expel': {
-         if (
-            phase.kind !== 'debate' ||
-            phase.pausedAt === null ||
-            phase.pending ||
-            (round.voteSeconds > 0 && action.now >= phase.pausedAt + round.voteSeconds * 1000) ||
-            !matchStatus(match).players.some(({ id }) => id === action.id)
-         )
-            return state;
-         const updated: Match = {
-            ...match,
-            expelled: [...expelled, action.id],
-            phase: { ...phase, pending: action.id },
-         };
-         const { outcome } = matchStatus(updated);
-         return outcome ? finish(state, updated, outcome, null, [action.id]) : { ...state, match: updated };
-      }
-      case 'resolve-expulsion': {
-         if (phase.kind !== 'debate' || !phase.pending) return state;
-         if (action.guessed && !round.impostorGuess) return state;
-         if (action.guessed && round.impostorIds.includes(phase.pending)) {
-            return finishGuess(state, match, phase.pending);
-         }
-         const { outcome } = matchStatus(match);
-         if (outcome) return finish(state, match, outcome);
-         return {
-            ...state,
-            match: {
-               ...match,
-               phase: resumeDebate(phase, action.now),
-            },
-         };
-      }
-      case 'vote':
-         if (
-            phase.kind !== 'debate' ||
-            phase.pausedAt !== null ||
-            round.seconds === 0 ||
-            action.now < deadline(round, phase)
-         )
-            return state;
+      case 'vote': {
+         if (phase.kind !== 'debate' || phase.pausedAt !== null) return state;
+         const final = round.seconds > 0 && action.now >= deadline(round, phase);
+         if (final !== (action.type === 'vote')) return state;
          return {
             ...state,
             match: {
                ...match,
                phase: {
                   kind: 'vote',
-                  final: true,
+                  final,
                   ballots: null,
                   selected: [],
                   until: round.voteSeconds > 0 ? action.now + round.voteSeconds * 1000 : null,
@@ -310,49 +310,41 @@ function play(state: GameState, action: MatchAction): GameState {
                },
             },
          };
-      case 'vote-timeout': {
-         const until =
-            phase.kind === 'vote'
-               ? phase.until
-               : phase.kind === 'debate' &&
-                   phase.pausedAt !== null &&
-                   !phase.pending &&
-                   round.voteSeconds > 0
-                 ? phase.pausedAt + round.voteSeconds * 1000
-                 : null;
-         if (until === null || action.now < until) return state;
-         return {
-            ...state,
-            match: {
-               ...match,
-               phase: {
-                  kind: 'ready',
-                  until: action.now + COUNTDOWN_SECONDS * 1000,
-                  resume:
-                     phase.kind === 'vote' ? phase.resume : phase.kind === 'debate' ? phase : null,
-                  reason: 'vote-timeout',
-               },
-            },
-         };
       }
-      case 'confirm-vote': {
-         const remaining = matchStatus(match);
-         if (
-            phase.kind !== 'vote' ||
-            (phase.until !== null && action.now >= phase.until) ||
-            action.ids.length !== remaining.impostorIds.length ||
-            new Set(action.ids).size !== action.ids.length ||
-            !action.ids.every((id) => remaining.players.some((player) => player.id === id))
-         )
+      case 'resume-debate':
+         if (phase.kind !== 'word' && (phase.kind !== 'vote' || phase.final)) return state;
+         return { ...state, match: { ...match, phase: resumeDebate(phase.resume, action.now) } };
+      case 'resolve-expulsion': {
+         if (phase.kind !== 'debate' || !phase.pending) return state;
+         const { guesserId } = action;
+         if (guesserId !== null) {
+            return round.impostorGuess &&
+               phase.pending.includes(guesserId) &&
+               round.impostorIds.includes(guesserId)
+               ? finishGuess(state, match, guesserId)
+               : state;
+         }
+         return { ...state, match: { ...match, phase: resumeDebate(phase, action.now) } };
+      }
+      case 'select-suspect': {
+         if (phase.kind !== 'vote' || (phase.until !== null && action.now >= phase.until))
             return state;
-         const updated: Match = {
-            ...match,
-            expelled: [...expelled, ...action.ids],
-         };
-         return matchStatus(updated).impostorIds.length
-            ? finish(state, updated, { winner: 'impostores', reason: 'tiempo' }, null, action.ids)
-            : finish(state, updated, { winner: 'civiles', reason: 'atrapados' }, null, action.ids);
+         const { candidates, limit, voter } = voteStatus(match, phase);
+         if ((phase.ballots && !voter) || !candidates.some(({ id }) => id === action.id))
+            return state;
+         const { selected } = phase;
+         const next = selected.includes(action.id)
+            ? selected.filter((id) => id !== action.id)
+            : limit === 1
+              ? [action.id]
+              : [...selected, action.id];
+         if (next.length > limit) return state;
+         return { ...state, match: { ...match, phase: { ...phase, selected: next } } };
       }
+      case 'vote-timeout':
+      case 'confirm-vote':
+         if (phase.kind !== 'vote') return state;
+         return settleVote(state, match, phase, action);
       case 'open-word': {
          if (
             phase.kind !== 'debate' ||

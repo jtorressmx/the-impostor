@@ -112,7 +112,7 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
             />
          );
       case 'vote':
-         return <VoteScreen match={match} dispatch={dispatch} />;
+         return <VoteScreen match={match} phase={phase} dispatch={dispatch} />;
       case 'result': {
          const result = (
             <ResultScreen data={data} match={match} end={phase.end} dispatch={dispatch} />
@@ -139,11 +139,17 @@ function GameStartup(): ReactElement {
    const resourcesReady = !fontsPending && (assets !== undefined || assetError !== undefined);
    const startupReady = state !== null && (resourcesReady || useFallback);
    const [quitOpen, setQuitOpen] = useState(false);
-   const phase = state?.match?.phase.kind;
+   const activity = state?.match?.phase;
+   const phase = activity?.kind;
+   const debateVote = activity?.kind === 'vote' && !activity.final;
    const rankingOpen = state?.rankingOpen;
    const { rotated } = usePresentation();
    const landscapeAllowed =
-      phase === 'vote' || phase === 'word' || phase === 'debate' || phase === 'result' || phase === 'ready';
+      phase === 'vote' ||
+      phase === 'word' ||
+      phase === 'debate' ||
+      phase === 'result' ||
+      phase === 'ready';
 
    useEffect(() => {
       if (resourcesReady) return;
@@ -170,13 +176,14 @@ function GameStartup(): ReactElement {
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
          if (rankingOpen) dispatch({ type: 'ranking', open: false });
          else if (phase === 'word') dispatch({ type: 'resume-debate', now: Date.now() });
+         else if (debateVote) return false;
          else if (phase === 'result') dispatch({ type: 'quit' });
          else if (phase) setQuitOpen(true);
          else return false;
          return true;
       });
       return () => subscription.remove();
-   }, [dispatch, phase, rankingOpen]);
+   }, [debateVote, dispatch, phase, rankingOpen]);
 
    return (
       <PresentationViewport enabled={landscapeAllowed}>

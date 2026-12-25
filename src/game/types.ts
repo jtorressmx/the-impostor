@@ -60,7 +60,7 @@ export type Debate = {
    kind: 'debate';
    startedAt: number;
    pausedAt: number | null;
-   pending: string | null;
+   pending: string[] | null;
    extraWordRound?: boolean;
    overtime?: boolean;
 };
