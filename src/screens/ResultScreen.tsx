@@ -3,7 +3,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import civilWin from '../assets/civiles_ganan.png';
 import impostorWin from '../assets/impostores_ganan.png';
-import { matchStatus, seriesComplete, standings } from '../game/rules';
+import { matchStatus, POINTS, seriesComplete, standings } from '../game/rules';
 import { startRoundAction, type GameAction } from '../game/state';
 import type { GameData, Match, Player, RoundEnd, Standing } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
@@ -42,19 +42,30 @@ function names(people: Player[]): string {
  * @returns A short explanation of the outcome.
  */
 function reasonText(match: Match, end: RoundEnd): string {
-   const impostors = match.round.players.filter(({ id }) => match.round.impostorIds.includes(id));
-   const hidden = impostors.filter(({ id }) => !match.expelled.includes(id));
+   const { players, impostorIds, civilians } = matchStatus(match);
+   const hidden = players.filter(({ id }) => impostorIds.includes(id));
    switch (end.reason) {
       case 'atrapados':
          return 'Descubrieron a todos los impostores.';
       case 'superados':
-         return hidden.length === 1 && matchStatus(match).civilians === 1
+         return hidden.length === 1 && civilians === 1
             ? 'Solo quedaron un impostor y un civil.'
             : 'Los impostores superaron en número a los civiles.';
       case 'tiempo':
          return `${names(hidden)} ${hidden.length > 1 ? 'quedaron' : 'quedó'} sin descubrir.`;
-      case 'adivinada':
-         return 'Los impostores adivinaron la palabra secreta.';
+      case 'dicha': {
+         const speaker = players.find(({ id }) => id === end.speakerId);
+         if (!speaker) return 'El equipo contrario ganó al revelarse la palabra.';
+         return end.winner === 'civiles'
+            ? `${speaker.name} era impostor y dijo la palabra sin avisar. Cada civil gana ${POINTS.civilWin} punto.`
+            : `${speaker.name} era civil y dijo la palabra. Cada impostor gana ${POINTS.impostorEscape} puntos.`;
+      }
+      case 'adivinada': {
+         const guesser = match.round.players.find(({ id }) => id === end.guesserId);
+         return guesser
+            ? `${guesser.name} adivinó la palabra y gana ${POINTS.impostorGuess} puntos.`
+            : 'Los impostores adivinaron la palabra secreta.';
+      }
    }
 }
 
@@ -146,7 +157,7 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
                      {round.word}
                   </Text>
                </Entrance>
-               {!civiliansWin ? (
+               {!civiliansWin || end.reason === 'dicha' ? (
                   <View style={styles.detailSection}>
                      <Eyebrow>{impostors.length === 1 ? 'Impostor' : 'Impostores'}</Eyebrow>
                      <View style={layout.wrap}>

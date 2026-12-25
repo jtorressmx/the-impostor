@@ -43,10 +43,10 @@ export type Round = {
    packageIds: string[];
 };
 
-export type Outcome = {
-   winner: 'civiles' | 'impostores';
-   reason: 'atrapados' | 'superados' | 'tiempo' | 'adivinada';
-};
+export type Outcome = { winner: 'civiles' | 'impostores' } & (
+   | { reason: 'atrapados' | 'superados' | 'tiempo' | 'adivinada' }
+   | { reason: 'dicha'; speakerId: string }
+);
 
 export type RoundEnd = Outcome & { guesserId: string | null; deltas: Record<string, number> };
 export type Debate = {
