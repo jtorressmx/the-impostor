@@ -9,7 +9,7 @@ import type { Round, RoundPhase } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
 import { curtain, screenMotion, size, typeSize } from '../theme/tokens';
 import { Action } from '../ui/components';
-import { Starlight } from '../ui/GameBackdrop';
+import { Starlight, StatusBarShade } from '../ui/GameBackdrop';
 import { GameIllustration } from '../ui/GameIllustration';
 import { ArrowRightIcon, ChevronDownIcon } from '../ui/icons/UiIcons';
 import { GamePiece } from '../ui/GamePiece';
@@ -25,7 +25,7 @@ const webTouch =
    Platform.OS === 'web' ? { touchAction: 'none', overflow: 'hidden' as const } : undefined;
 
 /**
- * Gives each player a private card before the debate.
+ * Shows each private card beneath the status bar before the debate.
  * @param props The active round and actions.
  * @param props.round The players and role assignments.
  * @param props.phase The current player and card state.
@@ -47,6 +47,7 @@ export function RevealScreen({ round, phase, dispatch }: Props): ReactElement {
             phase={phase}
             dispatch={dispatch}
          />
+         <StatusBarShade />
          <View style={[styles.bottomActions, { paddingBottom: insets.bottom + space.lg }]}>
             <Text face="sans600" style={styles.nextHint}>
                {dragging
