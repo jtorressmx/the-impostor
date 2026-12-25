@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { COUNTDOWN_SECONDS, POINTS } from '../game/rules';
@@ -222,40 +222,80 @@ export function PlayerChoice({
             const disabled =
                multiple && !checked && limit !== undefined && selected.length >= limit;
             return (
-               <Pressable
+               <Candidate
                   key={id}
-                  accessibilityRole={multiple ? 'checkbox' : 'radio'}
-                  accessibilityLabel={name}
-                  accessibilityState={{ checked, disabled }}
+                  id={id}
+                  name={name}
+                  checked={checked}
                   disabled={disabled}
-                  aria-checked={checked}
-                  onPress={() => onSelect(id)}
-                  style={({ pressed }) => [
-                     styles.choice,
-                     columns > 1 && styles.column,
-                     columns === 4 && styles.wideColumn,
-                     index >= columns && styles.divider,
-                     checked && styles.checked,
-                     disabled && styles.unavailable,
-                     pressed && !disabled && layout.pressed,
-                  ]}
-               >
-                  <View
-                     style={[styles.mark, !multiple && styles.radio, checked && styles.markChecked]}
-                  >
-                     {checked ? (
-                        <CheckIcon color={color.onPrimaryAction} size={size.iconSmall} />
-                     ) : null}
-                  </View>
-                  <Text face="sans600" numberOfLines={2} style={styles.name}>
-                     {name}
-                  </Text>
-               </Pressable>
+                  multiple={multiple}
+                  columns={columns}
+                  divider={index >= columns}
+                  onSelect={onSelect}
+               />
             );
          })}
       </View>
    );
 }
+
+/**
+ * Renders one candidate in a voting or player selection grid.
+ * @param props The candidate and selection controls.
+ * @param props.id The candidate's identifier.
+ * @param props.name The displayed name.
+ * @param props.checked Whether the candidate is selected.
+ * @param props.disabled Whether the selection limit blocks this choice.
+ * @param props.multiple Whether the group accepts more than one choice.
+ * @param props.columns The number of cells per row.
+ * @param props.divider Whether to separate this row from the previous row.
+ * @param props.onSelect Receives the candidate's ID when pressed.
+ * @returns An accessible checkbox or radio button.
+ */
+const Candidate = memo(function Candidate({
+   id,
+   name,
+   checked,
+   disabled,
+   multiple,
+   columns,
+   divider,
+   onSelect,
+}: Player & {
+   checked: boolean;
+   disabled: boolean;
+   multiple: boolean;
+   columns: number;
+   divider: boolean;
+   onSelect: (id: string) => void;
+}): ReactElement {
+   return (
+      <Pressable
+         accessibilityRole={multiple ? 'checkbox' : 'radio'}
+         accessibilityLabel={name}
+         accessibilityState={{ checked, disabled }}
+         disabled={disabled}
+         aria-checked={checked}
+         onPress={() => onSelect(id)}
+         style={({ pressed }) => [
+            styles.choice,
+            columns > 1 && styles.column,
+            columns === 4 && styles.wideColumn,
+            divider && styles.divider,
+            checked && styles.checked,
+            disabled && styles.unavailable,
+            pressed && !disabled && layout.pressed,
+         ]}
+      >
+         <View style={[styles.mark, !multiple && styles.radio, checked && styles.markChecked]}>
+            {checked ? <CheckIcon color={color.onPrimaryAction} size={size.iconSmall} /> : null}
+         </View>
+         <Text face="sans600" numberOfLines={2} style={styles.name}>
+            {name}
+         </Text>
+      </Pressable>
+   );
+});
 
 /**
  * Confirms who said the word without exposing any private roles.

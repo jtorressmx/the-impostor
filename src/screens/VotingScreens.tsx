@@ -29,6 +29,15 @@ export function VoteScreen({ match, phase, dispatch }: Props & { phase: Vote }):
    const { players, required, candidates, voter, limit } = voteStatus(match, phase);
    const { selected, final, until, ballots } = phase;
    const [cancelOpen, setCancelOpen] = useState(false);
+   /**
+    * Toggles a suspect on the current ballot.
+    * @param id The selected player's identifier.
+    * @returns Nothing.
+    */
+   const selectSuspect = useCallback(
+      (id: string) => dispatch({ type: 'select-suspect', id, now: Date.now() }),
+      [dispatch]
+   );
    const complete = ballots ? !voter || selected.length > 0 : selected.length === required;
    const chosen = candidates.find(({ id }) => selected.includes(id));
    let actionLabel =
@@ -125,7 +134,7 @@ export function VoteScreen({ match, phase, dispatch }: Props & { phase: Vote }):
                players={candidates}
                limit={limit}
                selected={limit === 1 ? (selected[0] ?? null) : selected}
-               onSelect={(id) => dispatch({ type: 'select-suspect', id, now: Date.now() })}
+               onSelect={selectSuspect}
             />
          ) : null}
          {cancelOpen ? (
