@@ -60,6 +60,8 @@ export type Debate = {
    extraWordRound?: boolean;
    overtime?: boolean;
 };
+export type Ballot = { voterId: string; choices: string[] };
+export type VoteCount = { id: string; votes: number; byDraw?: boolean };
 export type RoundPhase =
    | { kind: 'packages' }
    | { kind: 'reveal'; index: number; visible: boolean; seen: boolean }
