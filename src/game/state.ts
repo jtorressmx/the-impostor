@@ -9,6 +9,7 @@ import {
    COUNTDOWN_SECONDS,
    deadline,
    dealRound,
+   expulsionsFor,
    matchStatus,
    MAX_NAME,
    MAX_PLAYERS,
@@ -422,6 +423,10 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
                setup: {
                   ...setup,
                   ...action.patch,
+                  expulsionsPerVote: expulsionsFor(
+                     setup.players.length,
+                     action.patch.expulsionsPerVote ?? setup.expulsionsPerVote
+                  ),
                   seconds:
                      action.patch.seconds === 0
                         ? null
@@ -476,15 +481,21 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
             },
          };
       }
-      case 'remove-player':
+      case 'remove-player': {
          if (setup.players.length <= MIN_PLAYERS) return state;
+         const players = setup.players.filter(({ id }) => id !== action.id);
          return {
             ...state,
             data: {
                ...data,
-               setup: { ...setup, players: setup.players.filter(({ id }) => id !== action.id) },
+               setup: {
+                  ...setup,
+                  players,
+                  expulsionsPerVote: expulsionsFor(players.length, setup.expulsionsPerVote),
+               },
             },
          };
+      }
       case 'reset-ranking':
          return state.rankingOpen && !match
             ? { ...state, data: { ...data, ranking: {}, completedRounds: 0 } }

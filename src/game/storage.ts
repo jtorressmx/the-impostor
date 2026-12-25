@@ -7,7 +7,15 @@ import {
    type Category,
    type WordEntry,
 } from './categories';
-import { emptyStats, MAX_NAME, MAX_PLAYERS, MAX_ROUNDS, MIN_PLAYERS, nameKey } from './rules';
+import {
+   emptyStats,
+   expulsionsFor,
+   MAX_NAME,
+   MAX_PLAYERS,
+   MAX_ROUNDS,
+   MIN_PLAYERS,
+   nameKey,
+} from './rules';
 import type { GameData, Player, Ranking, Setup, Stats } from './types';
 
 export const gameDataVersion = 2;
@@ -23,6 +31,7 @@ function defaultSetup(): Setup {
          name,
       })),
       impostors: 1,
+      expulsionsPerVote: 1,
       seconds: null,
       roundLimit: 5,
       impostorHint: false,
@@ -113,8 +122,10 @@ function readSetup(
    customPackages: Category[]
 ): Setup {
    const fallback = defaultSetup();
+   const roster = players.length >= MIN_PLAYERS ? players : fallback.players;
    return {
-      players: players.length >= MIN_PLAYERS ? players : fallback.players,
+      players: roster,
+      expulsionsPerVote: expulsionsFor(roster.length, count(value.expulsionsPerVote)),
       impostors: Math.min(5, Math.max(1, count(value.impostors))),
       seconds:
          typeof value.seconds === 'number' &&

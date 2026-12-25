@@ -4,6 +4,7 @@ export type Player = { id: string; name: string };
 export type Setup = {
    players: Player[];
    impostors: number;
+   expulsionsPerVote: number;
    seconds: number | null;
    roundLimit: number;
    impostorHint: boolean;
@@ -36,6 +37,7 @@ export type Round = {
    word: string;
    hint: string;
    impostorIds: string[];
+   expulsionsPerVote: number;
    starterId: string;
    seconds: number;
    impostorHint: boolean;

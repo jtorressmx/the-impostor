@@ -64,6 +64,16 @@ export function maxImpostors(players: number): number {
 }
 
 /**
+ * Bounds a debate ballot to leave at least two players at the table.
+ * @param players The current number of participants.
+ * @param requested The configured ballot size, or the maximum if omitted.
+ * @returns The available number of expulsions.
+ */
+export function expulsionsFor(players: number, requested = MAX_PLAYERS): number {
+   return Number.isSafeInteger(requested) ? Math.max(1, Math.min(requested, players - 2)) : 1;
+}
+
+/**
  * Formats a duration for the game clock.
  * @param seconds The time in seconds.
  * @returns Minutes and seconds in clock format.
@@ -199,6 +209,7 @@ export function dealRound(data: GameData, usedWords: string[], number: number, s
       hint: pick.hint,
       impostorIds: drawImpostors(data, draw),
       starterId: players[draw(players.length)].id,
+      expulsionsPerVote: expulsionsFor(players.length, setup.expulsionsPerVote),
       seconds:
          setup.seconds !== null && setup.seconds > 0
             ? setup.seconds
