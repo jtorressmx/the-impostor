@@ -123,6 +123,16 @@ function tick(): void {
    if (clock.textContent === value) return;
    clock.textContent = value;
    clock.classList.toggle('urgent', !countdown && seconds <= 10);
+   if (countdown && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      clock.animate(
+         [
+            { opacity: 0, transform: 'scale(.65)' },
+            { opacity: 1, transform: 'scale(1.04)', offset: 0.72 },
+            { transform: 'scale(1)' },
+         ],
+         { duration: 430, easing: 'ease-out' }
+      );
+   }
 }
 
 /**
@@ -207,6 +217,7 @@ function render({ now, view }: Update): void {
    tick();
    if (lastFrame === frame) return;
    lastFrame = frame;
+   const changed = screen.dataset.phase !== view.phase;
    screen.dataset.phase = view.phase;
    element('round').textContent = view.round;
    element('title').textContent = view.title;
@@ -217,6 +228,15 @@ function render({ now, view }: Update): void {
       art.setAttribute('src', view.artwork + '.webp');
    settings(view);
    roster(view);
+   if (changed && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      stage.animate(
+         [
+            { opacity: 0.55, transform: 'translateY(16px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+         ],
+         { duration: 350, easing: 'ease-out' }
+      );
+   }
 }
 
 /**

@@ -374,6 +374,35 @@ dd {
       flex-basis: 60%;
    }
 }
+@media (prefers-reduced-motion: no-preference) {
+   #players :is(.selected, .turn) {
+      animation: spotlight 0.34s ease-out;
+   }
+   [data-phase='ready'] #focus {
+      animation: arrive 0.65s ease-out;
+   }
+   @keyframes spotlight {
+      0% {
+         transform: scale(0.98);
+      }
+      55% {
+         transform: scale(1.05) rotate(-1deg);
+      }
+      100% {
+         transform: scale(1);
+      }
+   }
+   @keyframes arrive {
+      from {
+         filter: blur(8px);
+         transform: scale(0.7);
+      }
+      to {
+         filter: none;
+         transform: scale(1);
+      }
+   }
+}
 @media (max-aspect-ratio: 11/10), (max-width: 760px) {
    #view {
       flex-direction: column;
