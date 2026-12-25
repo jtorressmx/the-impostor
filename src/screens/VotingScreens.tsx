@@ -9,7 +9,7 @@ import { size, typeSize } from '../theme/tokens';
 import { Action, layout, Page } from '../ui/components';
 import { color, space } from '../ui/theme';
 import { usePresentation } from '../ui/Presentation';
-import { PlayerChoice, QuitButton } from './RoundControls';
+import { PlayerChoice, RoundOptions } from './RoundControls';
 import { VoteTimer } from './VoteTimer';
 
 type VoteProps = { match: Match; dispatch: (action: GameAction) => void };
@@ -55,7 +55,7 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
          }
       >
          <View style={[layout.spread, styles.header, rotated && styles.compactHeader]}>
-            <QuitButton dispatch={dispatch} />
+            <RoundOptions dispatch={dispatch} />
          </View>
          <View style={[styles.intro, rotated && styles.horizontalIntro]}>
             <Text

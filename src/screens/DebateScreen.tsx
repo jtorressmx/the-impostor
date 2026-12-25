@@ -14,7 +14,7 @@ import { ArrowLeftIcon, ArrowRightIcon, BulbIcon } from '../ui/icons/UiIcons';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
 import { Entrance } from '../ui/ScreenTransition';
 import { color, radius, space } from '../ui/theme';
-import { PlayerChoice, QuitButton, ResultCountdown } from './RoundControls';
+import { PlayerChoice, ResultCountdown, RoundOptions } from './RoundControls';
 import { VoteTimer } from './VoteTimer';
 
 const ring = 124;
@@ -96,10 +96,12 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
       );
    }
    return (
-      <Page maxWidth={rotated ? 960 : 440}>
-         <View style={[layout.spread, styles.header, rotated && styles.shortHeader]}>
-            <QuitButton dispatch={dispatch} />
-            <PresentationControls />
+      <Page maxWidth={rotated ? size.content : size.sheet}>
+         <View style={[layout.spread, styles.header, compact && styles.shortHeader]}>
+            <View style={layout.fill}>
+               <PresentationControls />
+            </View>
+            <RoundOptions dispatch={dispatch} />
          </View>
          <View style={[styles.debateBody, rotated && styles.horizontalBody]}>
             <View style={[styles.timing, rotated && styles.horizontalTiming]}>

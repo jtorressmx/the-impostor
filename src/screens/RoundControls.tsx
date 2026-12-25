@@ -13,10 +13,11 @@ import {
    IconAction,
    layout,
    Page,
+   Sheet,
    ToggleRow,
 } from '../ui/components';
 import { ScreenSurface } from '../ui/GameBackdrop';
-import { ArrowLeftIcon, BulbIcon, CheckIcon, CloseIcon } from '../ui/icons/UiIcons';
+import { ArrowLeftIcon, BulbIcon, CheckIcon, CloseIcon, SlidersIcon } from '../ui/icons/UiIcons';
 import { usePresentation } from '../ui/Presentation';
 import { Entrance, ScreenTransition } from '../ui/ScreenTransition';
 import { color, radius, space } from '../ui/theme';
@@ -72,6 +73,67 @@ export function QuitButton({
             <QuitConfirmation
                bottom={bottom}
                onClose={() => setOpen(false)}
+               onConfirm={() => dispatch({ type: 'quit' })}
+            />
+         ) : null}
+      </>
+   );
+}
+
+/**
+ * Groups secondary actions without obscuring the current ballot or clock.
+ * @param props The available round controls.
+ * @param props.dispatch Receives the selected round action.
+ * @param props.allowDirect Whether the host can open a shared ballot.
+ * @param props.onReturn Returns to the debate from a cancellable ballot.
+ * @returns The overflow button and its active sheet.
+ */
+export function RoundOptions({
+   dispatch,
+   allowDirect,
+   onReturn,
+}: {
+   dispatch: (action: GameAction) => void;
+   allowDirect?: boolean;
+   onReturn?: () => void;
+}): ReactElement {
+   const [sheet, setSheet] = useState<'options' | 'quit' | null>(null);
+   return (
+      <>
+         <IconAction
+            label="Opciones de la ronda"
+            icon={SlidersIcon}
+            onPress={() => setSheet('options')}
+         />
+         {sheet === 'options' ? (
+            <Sheet title="Opciones de la ronda" onClose={() => setSheet(null)}>
+               {allowDirect ? (
+                  <Action
+                     label="Expulsión directa"
+                     onPress={() => dispatch({ type: 'pause-debate', now: Date.now() })}
+                  />
+               ) : null}
+               {onReturn ? (
+                  <Action
+                     label="Volver al debate"
+                     icon={ArrowLeftIcon}
+                     onPress={() => {
+                        setSheet(null);
+                        onReturn();
+                     }}
+                  />
+               ) : null}
+               {!onReturn ? (
+                  <Action
+                     label="Salir de la ronda"
+                     variant="quiet"
+                     onPress={() => setSheet('quit')}
+                  />
+               ) : null}
+            </Sheet>
+         ) : sheet === 'quit' ? (
+            <QuitConfirmation
+               onClose={() => setSheet(null)}
                onConfirm={() => dispatch({ type: 'quit' })}
             />
          ) : null}
