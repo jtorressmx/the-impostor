@@ -196,7 +196,13 @@ function readRoster(value: unknown): Player[] {
  * @returns The default persistent game data.
  */
 export function defaultGameData(): GameData {
-   return { setup: defaultSetup(), ranking: {}, completedRounds: 0, customPackages: [] };
+   return {
+      setup: defaultSetup(),
+      ranking: {},
+      recentImpostors: [],
+      completedRounds: 0,
+      customPackages: [],
+   };
 }
 
 /**
@@ -295,6 +301,12 @@ export function restoreGameData(
       return {
          setup: readSetup(savedSetup, roster, customPackages),
          ranking,
+         recentImpostors: list(saved.recentImpostors)
+            .slice(0, 2)
+            .map((round) => {
+               const ids = new Set(list(round));
+               return roster.filter(({ id }) => ids.has(id)).map(({ id }) => id);
+            }),
          customPackages,
          completedRounds: count(saved.completedRounds),
       };
@@ -313,6 +325,7 @@ export function restoreGameData(
       setup,
       customPackages,
       ranking: mergeLegacyRanking(ranking, tables, setup.players),
+      recentImpostors: [],
       completedRounds: 0,
    };
 }

@@ -25,6 +25,7 @@ export type Standing = Player & Stats;
 export type GameData = {
    setup: Setup;
    ranking: Ranking;
+   recentImpostors: string[][];
    completedRounds: number;
    customPackages: Category[];
 };
