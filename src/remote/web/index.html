@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+   <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width,initial-scale=1" />
+      <meta name="robots" content="noindex,nofollow" />
+      <title>Impostor · Vista remota</title>
+      <link rel="icon" href="impostor.webp" />
+      <link rel="stylesheet" href="display.css" />
+      <script type="module" src="remote/web/display.js"></script>
+   </head>
+   <body>
+      <section id="loading" role="status">
+         <img src="impostor.webp" alt="Impostor" />
+         <p id="message">Cargando la partida…</p>
+         <progress id="progress" max="8" aria-label="Recursos cargados"></progress>
+      </section>
+      <main id="screen" hidden>
+         <header>
+            <strong id="round"></strong>
+            <img src="impostor.webp" alt="Impostor" />
+            <div id="view">
+               <span
+                  ><video
+                     id="signal"
+                     muted
+                     playsinline
+                     disablepictureinpicture
+                     aria-hidden="true"
+                  ></video
+                  >En vivo</span
+               >
+            </div>
+         </header>
+         <div id="stage">
+            <section id="focus">
+               <img id="art" alt="" hidden />
+               <h1 id="title"></h1>
+               <p id="subtitle"></p>
+               <time id="clock" hidden></time>
+            </section>
+            <section id="group">
+               <strong id="poll-heading" hidden></strong>
+               <div id="players"></div>
+               <div id="ranking"></div>
+            </section>
+         </div>
+         <footer id="config">
+            <dl id="settings"></dl>
+            <p id="packages"></p>
+         </footer>
+      </main>
+   </body>
+</html>
