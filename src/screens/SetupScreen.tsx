@@ -61,12 +61,16 @@ const instructions = [
       'Por turnos, cada uno dice una palabra relacionada. Ni tan obvia que la regale, ni tan rara que levante sospechas.',
    ],
    [
+      'La palabra secreta',
+      'Si alguien dice la palabra, gana el equipo contrario. Pulsen «Alguien dijo la palabra» y elijan a quien la dijo. Con «Adivinar palabra» activado, marquen el acierto solo si el impostor lo anunció antes de decirla.',
+   ],
+   [
       'Debate y expulsa',
       'Mientras corre el tiempo pueden expulsar a quien les parezca sospechoso y se revela su rol. Los civiles ganan al expulsar a todos los impostores. Los impostores ganan si superan a los civiles o solo quedan un impostor y un civil. Un empate de dos o más por bando permite seguir jugando.',
    ],
    [
       'Votación final',
-      'Se abre al acabar el tiempo. Elijan juntos tantos sospechosos como impostores sigan ocultos. Si descubren a todos, ganan los civiles; si queda alguno, ganan los impostores. Con «Adivinar palabra» activado, un impostor también puede ganar si acierta la palabra durante el debate o en su última oportunidad tras ser expulsado.',
+      'Se abre al acabar el tiempo. Elijan juntos tantos sospechosos como impostores sigan ocultos. Si descubren a todos, ganan los civiles. Si queda alguno, ganan los impostores.',
    ],
 ];
 
@@ -224,7 +228,7 @@ function RulesPage({
             <ToggleRow
                icon={EyeIcon}
                title="Adivinar palabra"
-               description={`Quien acierte gana ${POINTS.impostorGuess} puntos y la ronda para los impostores.`}
+               description={`El impostor gana ${POINTS.impostorGuess} puntos si anuncia su acierto antes de decir la palabra o la adivina al ser expulsado.`}
                checked={setup.impostorGuess}
                onChange={(impostorGuess) => dispatch({ type: 'setup', patch: { impostorGuess } })}
             />

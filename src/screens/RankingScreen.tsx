@@ -134,18 +134,18 @@ export function RankingScreen({ data, dispatch, allowRotation = false }: Props):
                <>
                   <ScoreRule
                      icon={UsersIcon}
-                     label="Los civiles expulsan a todos los impostores"
+                     label="Los civiles expulsan a todos los impostores o un impostor dice la palabra sin anunciar su acierto"
                      points={`+${POINTS.civilWin} c/u`}
                   />
                   <ScoreRule
                      icon={MaskIcon}
-                     label="Los impostores sobreviven a la votación final, superan a los civiles o quedan uno contra uno"
+                     label="Un civil dice la palabra o los impostores sobreviven a la votación final, superan a los civiles o quedan uno contra uno"
                      points={`+${POINTS.impostorEscape} c/u`}
                      accent
                   />
                   <ScoreRule
                      icon={BulbIcon}
-                     label="Con «Adivinar palabra» activado, el impostor acierta la palabra"
+                     label="Con «Adivinar palabra» activado, el impostor anuncia su acierto o adivina al ser expulsado"
                      points={`+${POINTS.impostorGuess}`}
                      accent
                   />
