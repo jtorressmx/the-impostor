@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { COUNTDOWN_SECONDS, POINTS } from '../game/rules';
 import type { GameAction } from '../game/state';
-import type { Player } from '../game/types';
+import type { Match, Player } from '../game/types';
+import { revealedPlayers } from '../game/voting';
 import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
 import {
@@ -77,6 +78,33 @@ export function QuitButton({
             />
          ) : null}
       </>
+   );
+}
+
+/**
+ * Lists the public roles of players who left the round.
+ * @param props The roles to disclose.
+ * @param props.match The round and public totals.
+ * @param props.ids The publicly revealed participants.
+ * @returns The player names and roles.
+ */
+export function RevealedRoles({ match, ids }: { match: Match; ids: string[] }): ReactElement {
+   return (
+      <View style={layout.stack}>
+         {revealedPlayers(match, ids).map(({ id, name, impostor, votes }) => {
+            return (
+               <View key={id} style={layout.spread}>
+                  <View style={layout.fill}>
+                     <Text face="sans700">{name}</Text>
+                     {votes ? <Text style={layout.muted}>{votes}</Text> : null}
+                  </View>
+                  <Text face="sans700" style={impostor ? styles.impostor : styles.civil}>
+                     {impostor ? 'Impostor' : 'Civil'}
+                  </Text>
+               </View>
+            );
+         })}
+      </View>
    );
 }
 
@@ -353,6 +381,8 @@ function CountdownFace({
 }
 
 const styles = StyleSheet.create({
+   impostor: { color: color.danger },
+   civil: { color: color.success },
    wordHeader: { paddingTop: space.inset },
    wordTitle: { flex: 1, fontSize: typeSize.section },
    countdown: {

@@ -28,3 +28,35 @@ export function voteTotals(ballots: Ballot[]): VoteCount[] {
    }
    return Array.from(counts, ([id, votes]) => ({ id, votes })).sort((a, b) => b.votes - a.votes);
 }
+
+/**
+ * Formats a public vote count and the outcome of a tie.
+ * @param count The candidate's confirmed total.
+ * @returns The visible vote summary.
+ */
+export function voteLabel(count: VoteCount): string {
+   return (
+      count.votes + (count.votes === 1 ? ' voto' : ' votos') + (count.byDraw ? ' · Sorteo' : '')
+   );
+}
+
+/**
+ * Looks up the players and public information for a reveal.
+ * @param match The current round and vote results.
+ * @param ids The participants whose roles may be shown in order.
+ * @returns The ordered roles and any public vote totals.
+ */
+export function revealedPlayers(match: Match, ids: string[]) {
+   return ids.flatMap((id) => {
+      const player = match.round.players.find((entry) => entry.id === id);
+      if (!player) return [];
+      const count = match.tally.find((entry) => entry.id === id);
+      return [
+         {
+            ...player,
+            impostor: match.round.impostorIds.includes(id),
+            votes: count ? voteLabel(count) : '',
+         },
+      ];
+   });
+}
