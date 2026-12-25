@@ -19,6 +19,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { sheetModalProps } from '../theme/components';
 import { ThemeText as Text, useInputFont } from '../theme/fonts';
 import { depth, screenMotion, size, space as spacing, typeSize } from '../theme/tokens';
 import { GamePiece, type PieceName } from './GamePiece';
@@ -421,7 +422,7 @@ type SheetProps = {
 };
 
 /**
- * Presents a scrollable native bottom sheet with a dismissal action.
+ * Presents a scrollable native sheet over a full-window overlay.
  * @param props The sheet content.
  * @param props.title The heading of the sheet.
  * @param props.onClose Invoked when the sheet is dismissed.
@@ -434,9 +435,7 @@ export function Sheet({ title, onClose, children, bottom = false }: SheetProps):
    const reduced = useReducedMotion();
    return (
       <Modal
-         statusBarTranslucent
-         navigationBarTranslucent
-         transparent
+         {...sheetModalProps}
          animationType={reduced ? 'none' : bottom ? 'slide' : 'fade'}
          onRequestClose={onClose}
       >

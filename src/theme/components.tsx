@@ -1,11 +1,11 @@
 import type { ReactElement, ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StatusBar, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, Ellipse, Path, Pattern, Rect } from 'react-native-svg';
 
 import { buttonColors, componentStyles as styles } from './componentStyles';
 import { ThemeText } from './fonts';
-import { color, size, space, typeSize } from './tokens';
+import { color, size, space, statusBarStyle, typeSize } from './tokens';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'light' | 'ghost';
 
@@ -242,8 +242,21 @@ export function Stripes(): ReactElement {
    );
 }
 
+export const sheetModalProps = {
+   transparent: true,
+   statusBarTranslucent: true,
+   navigationBarTranslucent: true,
+   /**
+    * Applies the game icon style to the new Android dialog window. Takes no input.
+    * @returns Nothing.
+    */
+   onShow(): void {
+      if (Platform.OS === 'android') StatusBar.setBarStyle(statusBarStyle);
+   },
+};
+
 /**
- * Presents a modal sheet using the theme surface.
+ * Presents a themed modal sheet with an edge-to-edge overlay.
  * @param props The sheet configuration.
  * @param props.open Whether the sheet is visible.
  * @param props.title The heading displayed inside the sheet.
@@ -264,7 +277,7 @@ export function ThemeSheet({
 }): ReactElement {
    const { bottom } = useSafeAreaInsets();
    return (
-      <Modal visible={open} transparent onRequestClose={onClose}>
+      <Modal {...sheetModalProps} visible={open} onRequestClose={onClose}>
          <View style={styles.sheetRoot}>
             <Pressable
                accessibilityRole="button"
