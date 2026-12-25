@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import impostorWin from '../assets/impostores_ganan.png';
 import { COUNTDOWN_SECONDS } from '../game/rules';
@@ -17,6 +16,7 @@ import {
    Page,
    Panel,
 } from '../ui/components';
+import { ScreenSurface } from '../ui/GameBackdrop';
 import { GameIllustration } from '../ui/GameIllustration';
 import { GamePiece } from '../ui/GamePiece';
 import { ArrowLeftIcon, CheckIcon, CloseIcon } from '../ui/icons/UiIcons';
@@ -350,7 +350,7 @@ export function DebateCountdown({
 }
 
 /**
- * Shows the countdown and the player it concerns.
+ * Shows the countdown and its player on the shared game surface.
  * @param props The visible countdown text and value.
  * @param props.label The action or context of the countdown.
  * @param props.name The player concerned.
@@ -369,7 +369,7 @@ function CountdownFace({
    const { height, width } = useWindowDimensions();
    const countSize = Math.min(240, width * 0.6, Math.max(96, height * 0.3));
    return (
-      <SafeAreaView style={styles.countdownSurface}>
+      <ScreenSurface>
          <ScreenTransition>
             <View style={styles.countdown}>
                <Text style={styles.timerMuted}>{label}</Text>
@@ -388,7 +388,7 @@ function CountdownFace({
                </Entrance>
             </View>
          </ScreenTransition>
-      </SafeAreaView>
+      </ScreenSurface>
    );
 }
 
@@ -415,7 +415,6 @@ const styles = StyleSheet.create({
    },
    guessTitle: { fontSize: typeSize.display, textAlign: 'center' },
    guessQuestion: { fontSize: typeSize.section },
-   countdownSurface: { flex: 1, backgroundColor: color.shade },
    countdown: {
       flex: 1,
       alignItems: 'center',
