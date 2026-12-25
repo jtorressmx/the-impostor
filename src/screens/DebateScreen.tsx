@@ -1,11 +1,9 @@
 import { useEffect, type ReactElement } from 'react';
 import { BackHandler, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Svg, { Circle, G, Line } from 'react-native-svg';
 
-import { formatTime, matchStatus } from '../game/rules';
+import { matchStatus } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { Debate, Match } from '../game/types';
-import { useDebateClock } from '../game/useDebateClock';
 import { revealedPlayers } from '../game/voting';
 import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
@@ -13,24 +11,9 @@ import { Action, Eyebrow, layout, Page, Panel } from '../ui/components';
 import { ExpulsionIllustration } from '../ui/GameIllustration';
 import { ArrowLeftIcon, ArrowRightIcon, BulbIcon } from '../ui/icons/UiIcons';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
-import { Entrance } from '../ui/ScreenTransition';
 import { color, radius, space } from '../ui/theme';
+import { DebateClock } from './DebateClock';
 import { ResultCountdown, RevealedRoles, RoundOptions } from './RoundControls';
-
-const ring = 124;
-const circumference = 2 * Math.PI * ring;
-const ticks = Array.from({ length: 60 }, (_, index) => {
-   const angle = (index / 60) * 2 * Math.PI;
-   const outer = index % 5 === 0 ? 139 : 137;
-   return {
-      index,
-      x1: 140 + Math.cos(angle) * 134,
-      y1: 140 + Math.sin(angle) * 134,
-      x2: 140 + Math.cos(angle) * outer,
-      y2: 140 + Math.sin(angle) * outer,
-      width: index % 5 === 0 ? 2 : 1,
-   };
-});
 
 type Props = { match: Match; phase: Debate; dispatch: (action: GameAction) => void };
 
@@ -47,15 +30,10 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    const { height } = useWindowDimensions();
    const compact = height < (rotated ? size.compactHeight : size.compactHeight + size.swatch * 2);
    const { round, expelled } = match;
-   const clock = useDebateClock(round, phase);
    const remaining = matchStatus(match);
    const starter =
       remaining.players.find(({ id }) => id === round.starterId) ?? remaining.players[0];
-   const voteOpen = clock.limited && clock.timeUp;
-   useEffect(() => {
-      if (clock.timeUp && phase.pausedAt === null && !phase.overtime)
-         dispatch({ type: 'vote', now: Date.now() });
-   }, [clock.timeUp, dispatch, phase.pausedAt, phase.overtime]);
+   const voteOpen = phase.overtime === true;
    useEffect(() => {
       if (Platform.OS !== 'android' || !phase.pending) return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => true);
@@ -80,7 +58,7 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
             <View style={layout.fill}>
                <PresentationControls />
             </View>
-            <RoundOptions dispatch={dispatch} allowDirect={!clock.timeUp} />
+            <RoundOptions dispatch={dispatch} allowDirect={!voteOpen} />
          </View>
          <View style={[styles.debateBody, rotated && styles.horizontalBody]}>
             <View style={[styles.timing, rotated && styles.horizontalTiming]}>
@@ -102,71 +80,7 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                      </Text>
                   </View>
                ) : null}
-               <Entrance variant="pop" style={[styles.ring, compact && styles.compactRing]}>
-                  <Svg width="100%" height="100%" viewBox="0 0 280 280" aria-hidden>
-                     <G rotation={-90} origin="140, 140">
-                        {ticks.map(({ index, x1, y1, x2, y2, width }) => (
-                           <Line
-                              key={index}
-                              x1={x1}
-                              y1={y1}
-                              x2={x2}
-                              y2={y2}
-                              strokeWidth={width}
-                              stroke={index / 60 < clock.progress ? color.subtle : color.raised}
-                           />
-                        ))}
-                        <Circle
-                           cx={140}
-                           cy={140}
-                           r={ring}
-                           fill={color.surface}
-                           stroke={color.raised}
-                           strokeWidth={10}
-                        />
-                        <Circle
-                           cx={140}
-                           cy={140}
-                           r={ring}
-                           fill="none"
-                           stroke={
-                              clock.timeUp
-                                 ? color.raised
-                                 : clock.limited
-                                   ? color.accent
-                                   : color.subtle
-                           }
-                           strokeWidth={10}
-                           strokeLinecap="round"
-                           strokeDasharray={circumference}
-                           strokeDashoffset={circumference * (1 - clock.progress)}
-                        />
-                     </G>
-                  </Svg>
-                  <View style={styles.timeFace}>
-                     {clock.timeUp || !clock.limited ? (
-                        <Eyebrow style={styles.timerMuted}>
-                           {clock.timeUp ? 'Se acabó' : 'Transcurrido'}
-                        </Eyebrow>
-                     ) : null}
-                     <Text
-                        accessibilityRole="timer"
-                        face="mono600"
-                        style={[
-                           styles.clock,
-                           compact && styles.compactClock,
-                           (clock.timeUp || clock.urgent) && styles.danger,
-                        ]}
-                     >
-                        {formatTime(clock.seconds)}
-                     </Text>
-                  </View>
-               </Entrance>
-               {clock.soundUnavailable ? (
-                  <Text style={[layout.muted, styles.timerMuted]}>
-                     La alerta sonora no está disponible.
-                  </Text>
-               ) : null}
+               <DebateClock round={round} phase={phase} dispatch={dispatch} compact={compact} />
             </View>
             <View style={[styles.actions, rotated && styles.horizontalActions]}>
                {voteOpen ? (
@@ -177,21 +91,18 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                      variant="primary"
                      onPress={() => dispatch({ type: 'vote', now: Date.now() })}
                   />
-               ) : null}
-               {!clock.timeUp ? (
+               ) : (
                   <Action
                      label="Votar por turnos"
                      variant="primary"
                      onPress={() => dispatch({ type: 'start-poll', now: Date.now() })}
                   />
-               ) : null}
-               {!clock.timeUp || phase.overtime ? (
-                  <Action
-                     label="Alguien dijo la palabra"
-                     variant="secondary"
-                     onPress={() => dispatch({ type: 'open-word', now: Date.now() })}
-                  />
-               ) : null}
+               )}
+               <Action
+                  label="Alguien dijo la palabra"
+                  variant="secondary"
+                  onPress={() => dispatch({ type: 'open-word', now: Date.now() })}
+               />
             </View>
          </View>
       </Page>
@@ -289,8 +200,7 @@ const styles = StyleSheet.create({
    horizontalBody: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
    horizontalTiming: { flex: 1, gap: space.xs, marginVertical: 0 },
    horizontalActions: { flex: 1, marginTop: 0, paddingTop: 0 },
-   compactRing: { width: size.swatch * 3, height: size.swatch * 3 },
-   compactClock: { fontSize: typeSize.display, lineHeight: size.primaryButton },
+
    compactName: { fontSize: typeSize.section, lineHeight: size.chip },
    shortHeader: { height: size.button },
    header: { height: 64 },
@@ -304,9 +214,7 @@ const styles = StyleSheet.create({
       gap: space.lg,
       marginVertical: space.sm,
    },
-   ring: { width: 236, height: 236 },
-   timeFace: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 6 },
-   clock: { fontSize: 56, letterSpacing: -2, lineHeight: 64, color: color.text },
+
    danger: { color: color.danger },
    success: { color: color.success },
    actions: { marginTop: 'auto', paddingTop: space.lg, gap: space.sm },
