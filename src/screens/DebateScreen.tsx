@@ -80,7 +80,7 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
             <View style={layout.fill}>
                <PresentationControls />
             </View>
-            <RoundOptions dispatch={dispatch} />
+            <RoundOptions dispatch={dispatch} allowDirect={!clock.timeUp} />
          </View>
          <View style={[styles.debateBody, rotated && styles.horizontalBody]}>
             <View style={[styles.timing, rotated && styles.horizontalTiming]}>
@@ -180,9 +180,9 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                ) : null}
                {!clock.timeUp ? (
                   <Action
-                     label="Expulsión directa"
+                     label="Votar por turnos"
                      variant="primary"
-                     onPress={() => dispatch({ type: 'pause-debate', now: Date.now() })}
+                     onPress={() => dispatch({ type: 'start-poll', now: Date.now() })}
                   />
                ) : null}
                {!clock.timeUp || phase.overtime ? (

@@ -14,6 +14,7 @@ import {
    MAX_NAME,
    MAX_PLAYERS,
    MIN_PLAYERS,
+   mostVoted,
    recordRound,
    scoreRound,
    seriesComplete,
@@ -31,7 +32,7 @@ import type {
    Setup,
    Vote,
 } from './types';
-import { voteStatus } from './voting';
+import { voteStatus, voteTotals } from './voting';
 
 export type GameAction =
    | { type: 'setup'; patch: Partial<Omit<Setup, 'players'>> }
@@ -49,7 +50,7 @@ export type GameAction =
    | { type: 'see-role' }
    | { type: 'next-role'; now: number }
    | { type: 'begin-debate'; now: number }
-   | { type: 'pause-debate' | 'resume-debate'; now: number }
+   | { type: 'pause-debate' | 'resume-debate' | 'start-poll'; now: number }
    | { type: 'resolve-expulsion'; guesserId: string | null; now: number }
    | { type: 'vote'; now: number }
    | { type: 'select-suspect'; id: string; now: number }
@@ -67,6 +68,7 @@ type MatchAction = Extract<
          | 'next-role'
          | 'begin-debate'
          | 'pause-debate'
+         | 'start-poll'
          | 'resume-debate'
          | 'select-suspect'
          | 'resolve-expulsion'
@@ -173,18 +175,32 @@ function settleVote(
    phase: Vote,
    action: Extract<MatchAction, { type: 'confirm-vote' | 'vote-timeout' }>
 ): GameState {
-   const { now } = action;
+   const { now, seed } = action;
    const expired = phase.until !== null && now >= phase.until;
    if (expired !== (action.type === 'vote-timeout')) return state;
-   const { candidates, required, limit } = voteStatus(match, phase);
+   const { players, candidates, required, voter, limit } = voteStatus(match, phase);
    const choices = expired ? [] : phase.selected;
    if (
       choices.length > limit ||
       candidates.filter(({ id }) => choices.includes(id)).length !== choices.length
    )
       return state;
-   const ids = choices;
-   if (!expired && choices.length !== required) return state;
+   let ids = choices;
+   let tally = match.tally;
+   if (phase.ballots) {
+      if (voter && !expired && !choices.length) return state;
+      const ballots = voter ? [...phase.ballots, { voterId: voter.id, choices }] : phase.ballots;
+      if (ballots.length < players.length) {
+         const until = match.round.voteSeconds ? now + match.round.voteSeconds * 1000 : null;
+         return {
+            ...state,
+            match: { ...match, phase: { ...phase, ballots, selected: [], until } },
+         };
+      }
+      const top = mostVoted(voteTotals(ballots), required, seed);
+      ids = top.map(({ id }) => id);
+      tally = [...top, ...tally];
+   } else if (!expired && choices.length !== required) return state;
    if (!ids.length) {
       return {
          ...state,
@@ -199,7 +215,7 @@ function settleVote(
          },
       };
    }
-   const updated = { ...match, expelled: [...ids, ...match.expelled] };
+   const updated = { ...match, expelled: [...ids, ...match.expelled], tally };
    const { outcome } = matchStatus(updated);
    if (phase.final && outcome?.winner !== 'civiles')
       return finish(state, updated, { winner: 'impostores', reason: 'tiempo' }, null, ids);
@@ -291,6 +307,7 @@ function play(state: GameState, action: MatchAction): GameState {
               };
          return { ...state, match: { ...match, phase: debate } };
       }
+      case 'start-poll':
       case 'pause-debate':
       case 'vote': {
          if (phase.kind !== 'debate' || phase.pausedAt !== null) return state;
@@ -303,7 +320,7 @@ function play(state: GameState, action: MatchAction): GameState {
                phase: {
                   kind: 'vote',
                   final,
-                  ballots: null,
+                  ballots: action.type === 'start-poll' ? [] : null,
                   selected: [],
                   until: round.voteSeconds > 0 ? action.now + round.voteSeconds * 1000 : null,
                   resume: { ...phase, pausedAt: action.now },
