@@ -9,6 +9,7 @@ import {
 } from '../game/categories';
 import type { GameAction } from '../game/state';
 import type { GameData, Round } from '../game/types';
+import { useDisplayDetail } from '../remote/RemoteView';
 import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
 import { Action, IconAction, layout, Page } from '../ui/components';
@@ -150,7 +151,7 @@ export function RoundPackagesScreen({
 }
 
 /**
- * Displays selectable word package cards.
+ * Displays package choices and shares the checked package names with spectators.
  * @param props The available packages and current selection.
  * @param props.packageIds The IDs of packages available for selection.
  * @param props.catalog The complete package catalog.
@@ -169,6 +170,7 @@ function PackageChoices({
    selected: readonly string[];
    onChange: (ids: string[]) => void;
 }): ReactElement {
+   useDisplayDetail({ kind: 'packages', value: selected });
    const packages = catalog.filter(({ id }) => packageIds.includes(id));
    const regularPackages = packages.filter(({ id }) => id !== FAMILY_PACKAGE_ID);
    const familyPackage = packages.find(({ id }) => id === FAMILY_PACKAGE_ID);
