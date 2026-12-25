@@ -374,3 +374,56 @@ dd {
       flex-basis: 60%;
    }
 }
+@media (max-aspect-ratio: 11/10), (max-width: 760px) {
+   #view {
+      flex-direction: column;
+      gap: var(--space-xs);
+   }
+   #screen {
+      padding: var(--space-lg) 5vw;
+      gap: var(--space-xl);
+   }
+   header {
+      font-size: 0.85em;
+   }
+   header img {
+      width: 29vw;
+      height: 15vw;
+   }
+   header strong {
+      font-size: 1.15em;
+   }
+   #stage {
+      flex-direction: column;
+      gap: var(--space-xl);
+   }
+   #focus {
+      flex: 0 1 auto;
+   }
+   #art {
+      height: min(24vh, 45vw);
+   }
+   #clock {
+      font-size: 25vw;
+   }
+   #group {
+      width: 100%;
+      flex: 0 1 auto;
+   }
+   #players strong {
+      font-size: 1.15em;
+   }
+   #settings {
+      grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+      row-gap: var(--space-sm);
+   }
+   #settings div + div {
+      border: none;
+   }
+   dd {
+      font-size: 1.15em;
+   }
+   [data-phase='ranking'] #ranking:has(div:nth-child(11)) {
+      grid-template-columns: auto;
+   }
+}
