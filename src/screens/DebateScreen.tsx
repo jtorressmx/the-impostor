@@ -274,7 +274,6 @@ function ExpulsionPicker({
             <Text accessibilityRole="header" face="sans800" style={styles.pickerTitle}>
                Votación
             </Text>
-            <PresentationControls />
          </View>
          <VoteTimer until={until} onTimeout={onTimeout} />
          <PlayerChoice
@@ -311,9 +310,6 @@ function ExpulsionResult({
    const { rotated } = usePresentation();
    return (
       <Page maxWidth={rotated ? 960 : 440}>
-         <View style={layout.spread}>
-            <PresentationControls />
-         </View>
          <View style={[styles.expulsionBody, rotated && styles.horizontalExpulsion]}>
             <ExpulsionIllustration
                impostor={impostor}

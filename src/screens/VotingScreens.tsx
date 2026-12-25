@@ -8,7 +8,7 @@ import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
 import { Action, layout, Page } from '../ui/components';
 import { color, space } from '../ui/theme';
-import { PresentationControls, usePresentation } from '../ui/Presentation';
+import { usePresentation } from '../ui/Presentation';
 import { PlayerChoice, QuitButton } from './RoundControls';
 import { VoteTimer } from './VoteTimer';
 
@@ -56,7 +56,6 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
       >
          <View style={[layout.spread, styles.header, rotated && styles.compactHeader]}>
             <QuitButton dispatch={dispatch} />
-            <PresentationControls />
          </View>
          <View style={[styles.intro, rotated && styles.horizontalIntro]}>
             <Text
