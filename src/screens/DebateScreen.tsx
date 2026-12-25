@@ -70,7 +70,6 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
       return (
          <ExpulsionPicker
             players={remaining.players}
-            expelled={expelled}
             until={
                round.voteSeconds > 0 && phase.pausedAt !== null
                   ? phase.pausedAt + round.voteSeconds * 1000
@@ -222,7 +221,6 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
  * Displays the roster over the shared game background.
  * @param props The roster and available actions.
  * @param props.players All players who started the round.
- * @param props.expelled The players who are already out.
  * @param props.until The optional voting deadline.
  * @param props.onTimeout Starts a new word round when the vote expires.
  * @param props.onClose Returns to the debate.
@@ -231,14 +229,12 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
  */
 function ExpulsionPicker({
    players,
-   expelled,
    until,
    onTimeout,
    onClose,
    onConfirm,
 }: {
    players: Player[];
-   expelled: readonly string[];
    until: number | null;
    onTimeout: () => void;
    onClose: () => void;
@@ -257,7 +253,7 @@ function ExpulsionPicker({
                   variant="primary"
                   disabled={!selected}
                   onPress={() => {
-                     if (selected && !expelled.includes(selected)) onConfirm(selected);
+                     if (selected) onConfirm(selected);
                   }}
                />
                <Action
@@ -280,8 +276,6 @@ function ExpulsionPicker({
             players={players}
             selected={selected}
             onSelect={setSelected}
-            expelled={expelled}
-            tall
          />
       </Page>
    );

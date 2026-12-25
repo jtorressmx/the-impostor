@@ -10,14 +10,12 @@ import { size, typeSize } from '../theme/tokens';
 import {
    Action,
    ConfirmationSheet,
-   Eyebrow,
    IconAction,
    layout,
    Page,
    ToggleRow,
 } from '../ui/components';
 import { ScreenSurface } from '../ui/GameBackdrop';
-import { GamePiece } from '../ui/GamePiece';
 import { ArrowLeftIcon, BulbIcon, CheckIcon, CloseIcon } from '../ui/icons/UiIcons';
 import { usePresentation } from '../ui/Presentation';
 import { Entrance, ScreenTransition } from '../ui/ScreenTransition';
@@ -109,85 +107,64 @@ export function RevealedRoles({ match, ids }: { match: Match; ids: string[] }): 
 }
 
 /**
- * Displays the available players in a two-column selector.
+ * Displays a roster with radio buttons or checkboxes.
  * @param props The candidates and selection state.
  * @param props.players The players available for selection.
  * @param props.selected A selected player ID, or an array for multiple selection.
  * @param props.onSelect Receives the selected candidate's ID.
- * @param props.tall Whether to use taller voting cards.
- * @param props.square Whether to use square voting cards.
- * @param props.expelled The previously expelled players, shown as unavailable.
+ * @param props.limit The maximum number of simultaneous selections.
  * @returns The native player selection group.
  */
 export function PlayerChoice({
    players,
    selected,
    onSelect,
-   tall,
-   square,
-   expelled,
+   limit,
 }: {
    players: Player[];
    selected: string | readonly string[] | null;
    onSelect: (id: string) => void;
-   tall?: boolean;
-   square?: boolean;
-   expelled?: readonly string[];
+   limit?: number;
 }): ReactElement {
-   const cards = tall || square;
-   const { rotated } = usePresentation();
+   const { rotated, wideLandscape } = usePresentation();
+   const multiple = typeof selected === 'object' && selected !== null;
+   const largeGroup = players.length > 6;
+   const columns = wideLandscape && largeGroup ? 4 : rotated || largeGroup ? 2 : 1;
    return (
-      <View
-         style={[styles.grid, cards && styles.cardGrid]}
-         accessibilityRole={
-            typeof selected === 'object' && selected !== null ? 'group' : 'radiogroup'
-         }
-      >
-         {players.map(({ id, name }) => {
-            const multiple = typeof selected === 'object' && selected !== null;
+      <View style={styles.grid} accessibilityRole={multiple ? 'group' : 'radiogroup'}>
+         {players.map(({ id, name }, index) => {
             const checked = multiple ? selected.includes(id) : id === selected;
-            const disabled = expelled?.includes(id) ?? false;
+            const disabled =
+               multiple && !checked && limit !== undefined && selected.length >= limit;
             return (
                <Pressable
                   key={id}
                   accessibilityRole={multiple ? 'checkbox' : 'radio'}
-                  accessibilityLabel={disabled ? name + ', expulsado' : name}
+                  accessibilityLabel={name}
                   accessibilityState={{ checked, disabled }}
                   disabled={disabled}
                   aria-checked={checked}
                   onPress={() => onSelect(id)}
                   style={({ pressed }) => [
                      styles.choice,
-                     cards && styles.card,
-                     tall && !rotated && styles.tall,
-                     square && !rotated && styles.square,
-                     cards && rotated && styles.horizontalCard,
+                     columns > 1 && styles.column,
+                     columns === 4 && styles.wideColumn,
+                     index >= columns && styles.divider,
                      checked && styles.checked,
                      disabled && styles.unavailable,
                      pressed && !disabled && layout.pressed,
                   ]}
                >
-                  {cards ? (
-                     <Entrance
-                        key={String(checked)}
-                        variant="pop"
-                        style={[styles.avatar, checked && styles.avatarChecked]}
-                     >
-                        {checked ? (
-                           <CheckIcon color={color.background} size={size.iconLarge} />
-                        ) : (
-                           <GamePiece name="player" side={size.button} />
-                        )}
-                     </Entrance>
-                  ) : null}
-                  <Text
-                     face={cards ? 'sans700' : 'sans600'}
-                     numberOfLines={cards ? 2 : 1}
-                     style={cards && styles.name}
+                  <View
+                     style={[styles.mark, !multiple && styles.radio, checked && styles.markChecked]}
                   >
+                     {checked ? (
+                        <CheckIcon color={color.onPrimaryAction} size={size.iconSmall} />
+                     ) : null}
+                  </View>
+                  <Text face="sans600" numberOfLines={2} style={styles.name}>
                      {name}
                   </Text>
-                  {tall && disabled ? <Eyebrow>Expulsado</Eyebrow> : null}
                </Pressable>
             );
          })}
@@ -400,44 +377,37 @@ const styles = StyleSheet.create({
    },
    countName: { fontSize: 38, color: color.text, textAlign: 'center' },
    timerMuted: { color: color.muted },
-   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-   choice: {
-      flexGrow: 1,
-      flexBasis: '46%',
-      minHeight: 48,
-      justifyContent: 'center',
-      paddingHorizontal: 16,
-      borderWidth: 1,
-      borderColor: color.border,
+   grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      overflow: 'hidden',
       borderRadius: radius.control,
-      backgroundColor: color.card,
+      backgroundColor: color.glass,
    },
-   cardGrid: { columnGap: 0, rowGap: space.md, justifyContent: 'space-between' },
-   card: {
-      flexGrow: 0,
-      flexBasis: 'auto',
-      width: '47.8%',
+   choice: {
+      width: '100%',
+      minHeight: size.primaryButton,
+      flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: space.sm,
       gap: space.sm,
-   },
-   square: { aspectRatio: 1 },
-   tall: { minHeight: 112, paddingVertical: space.sm },
-   horizontalCard: {
-      width: '23.5%',
-      minHeight: 96,
-      aspectRatio: undefined,
+      paddingHorizontal: space.md,
       paddingVertical: space.sm,
    },
-   avatar: {
-      width: size.button,
-      height: size.button,
-      borderRadius: radius.pill,
+   column: { width: '50%', minHeight: size.button, paddingHorizontal: space.inset },
+   wideColumn: { width: '25%', minHeight: size.touch, paddingVertical: space.xs },
+   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.border },
+   mark: {
+      width: size.icon,
+      height: size.icon,
+      borderWidth: 1,
+      borderColor: color.subtle,
+      borderRadius: space.xs,
       alignItems: 'center',
       justifyContent: 'center',
    },
-   avatarChecked: { backgroundColor: color.accent },
+   radio: { borderRadius: radius.pill },
+   markChecked: { backgroundColor: color.accent, borderColor: color.accent },
    unavailable: { opacity: 0.45 },
-   checked: { borderColor: color.accent, backgroundColor: color.accentSurface },
-   name: { fontSize: 19, textAlign: 'center' },
+   checked: { backgroundColor: color.accentSurface },
+   name: { flex: 1, fontSize: typeSize.action },
 });

@@ -92,7 +92,7 @@ export function VoteScreen({ match, dispatch }: VoteProps): ReactElement {
                          : current
                )
             }
-            square
+            limit={required}
          />
       </Page>
    );

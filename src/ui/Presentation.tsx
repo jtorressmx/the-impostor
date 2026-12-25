@@ -17,6 +17,7 @@ import { ClockwiseIcon } from './icons/UiIcons';
 
 type PresentationState = {
    rotated: boolean;
+   wideLandscape: boolean;
    requestedLandscape: boolean;
    setRequestedLandscape: (enabled: boolean) => void;
    error: string | null;
@@ -38,6 +39,7 @@ export function PresentationProvider({ children }: { children: ReactNode }): Rea
       <PresentationContext.Provider
          value={{
             rotated: width > height,
+            wideLandscape: width > height && width >= size.splitMenu,
             requestedLandscape,
             setRequestedLandscape,
             error,
