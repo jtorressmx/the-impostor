@@ -18,6 +18,7 @@ import { matchStatus } from './src/game/rules';
 import type { GameAction } from './src/game/state';
 import type { GameState } from './src/game/types';
 import { useGame } from './src/game/useGame';
+import { RemoteViewProvider } from './src/remote/RemoteView';
 import { DebateScreen } from './src/screens/DebateScreen';
 import { LoadingScreen } from './src/screens/LoadingScreen';
 import { RoundPackagesScreen } from './src/screens/PackageScreens';
@@ -210,7 +211,9 @@ function GameStartup(): ReactElement {
                   </SafeAreaView>
                ) : null}
                {state && startupReady ? (
-                  <GameScreen state={state} dispatch={dispatch} save={save} />
+                  <RemoteViewProvider state={state}>
+                     <GameScreen state={state} dispatch={dispatch} save={save} />
+                  </RemoteViewProvider>
                ) : (
                   <LoadingScreen />
                )}

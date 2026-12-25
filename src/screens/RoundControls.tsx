@@ -5,6 +5,7 @@ import { COUNTDOWN_SECONDS, POINTS } from '../game/rules';
 import type { GameAction } from '../game/state';
 import type { Match, Player } from '../game/types';
 import { revealedPlayers } from '../game/voting';
+import { useDisplayDetail } from '../remote/RemoteView';
 import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
 import {
@@ -339,6 +340,7 @@ export function ResultCountdown({
 }): ReactElement {
    const [until] = useState(() => Date.now() + COUNTDOWN_SECONDS * 1000);
    const seconds = useCountdown(until);
+   useDisplayDetail({ kind: 'countdown', value: seconds > 0 ? until : 0 });
    return seconds > 0 ? (
       <CountdownFace label={label} name={name} seconds={seconds} />
    ) : (
