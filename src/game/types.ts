@@ -63,13 +63,21 @@ export type Debate = {
 export type Reveal = { kind: 'reveal'; index: number; visible: boolean; seen: boolean };
 export type Ballot = { voterId: string; choices: string[] };
 export type VoteCount = { id: string; votes: number; byDraw?: boolean };
+export type Vote = {
+   kind: 'vote';
+   final: boolean;
+   ballots: Ballot[] | null;
+   selected: string[];
+   until: number | null;
+   resume: Debate;
+};
 export type RoundPhase =
    | { kind: 'packages' }
    | Reveal
    | { kind: 'ready'; until: number; resume: Debate | null; reason?: 'vote-timeout' }
    | Debate
    | { kind: 'word'; resume: Debate }
-   | { kind: 'vote'; until: number | null; resume: Debate }
+   | Vote
    | { kind: 'result'; end: RoundEnd };
 export type Match = {
    round: Round;

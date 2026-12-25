@@ -246,12 +246,16 @@ export function dealRound(data: GameData, usedWords: string[], number: number, s
 /**
  * Finds the players still in the round and the current outcome.
  * @param match The active match with expulsions and absences.
- * @returns The eligible players, side counts and outcome.
+ * @returns The eligible players, side counts, ballot size and outcome.
  */
 export function matchStatus(match: Match) {
    const inactive = new Set([...match.expelled, ...match.absent]);
    const players = match.round.players.filter((player) => !inactive.has(player.id));
    const impostorIds = match.round.impostorIds.filter((id) => !inactive.has(id));
+   const required =
+      match.phase.kind === 'vote' && match.phase.final
+         ? impostorIds.length
+         : expulsionsFor(players.length, match.round.expulsionsPerVote);
    const civilians = players.length - impostorIds.length;
    const outcome: Outcome | null =
       impostorIds.length === 0
@@ -259,7 +263,7 @@ export function matchStatus(match: Match) {
          : impostorIds.length > civilians || (impostorIds.length === 1 && civilians === 1)
            ? { winner: 'impostores', reason: 'superados' }
            : null;
-   return { players, impostorIds, civilians, outcome };
+   return { players, impostorIds, civilians, outcome, required };
 }
 
 /**

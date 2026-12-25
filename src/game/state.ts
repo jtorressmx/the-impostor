@@ -300,6 +300,9 @@ function play(state: GameState, action: MatchAction): GameState {
                ...match,
                phase: {
                   kind: 'vote',
+                  final: true,
+                  ballots: null,
+                  selected: [],
                   until: round.voteSeconds > 0 ? action.now + round.voteSeconds * 1000 : null,
                   resume: { ...phase, pausedAt: action.now },
                },
