@@ -20,7 +20,16 @@ import {
    setupProblem,
 } from './rules';
 import { defaultGameData } from './storage';
-import type { Debate, GameData, GameState, Match, Outcome, Player, Setup } from './types';
+import type {
+   Debate,
+   GameData,
+   GameState,
+   Match,
+   Outcome,
+   Player,
+   RoundPhase,
+   Setup,
+} from './types';
 
 export type GameAction =
    | { type: 'setup'; patch: Partial<Omit<Setup, 'players'>> }
@@ -135,6 +144,19 @@ function finishGuess(state: GameState, match: Match, id: string): GameState {
 }
 
 /**
+ * Advances the private handoff or starts the debate countdown.
+ * @param index The next eligible player's index.
+ * @param count The number of participants still present.
+ * @param now The current time in milliseconds.
+ * @returns The next private turn or countdown.
+ */
+function revealAt(index: number, count: number, now: number): RoundPhase {
+   return index < count
+      ? { kind: 'reveal', index, seen: false, visible: false }
+      : { kind: 'ready', until: now + COUNTDOWN_SECONDS * 1000, resume: null };
+}
+
+/**
  * Applies an action for the current stage of a round.
  * @param state The current session.
  * @param action The requested round transition.
@@ -190,19 +212,11 @@ function play(state: GameState, action: MatchAction): GameState {
          };
       case 'next-role': {
          if (phase.kind !== 'reveal' || !phase.seen) return state;
-         const next = phase.index + 1;
          return {
             ...state,
             match: {
                ...match,
-               phase:
-                  next < round.players.length
-                     ? { kind: 'reveal', index: next, seen: false, visible: false }
-                     : {
-                          kind: 'ready',
-                          until: action.now + COUNTDOWN_SECONDS * 1000,
-                          resume: null,
-                       },
+               phase: revealAt(phase.index + 1, matchStatus(match).players.length, action.now),
             },
          };
       }

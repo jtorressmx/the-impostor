@@ -81,9 +81,16 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
             />
          );
       case 'reveal':
-         return <RevealScreen key={round.number} round={round} phase={phase} dispatch={dispatch} />;
+         return (
+            <RevealScreen
+               key={round.number}
+               round={{ ...round, players: matchStatus(match).players }}
+               phase={phase}
+               dispatch={dispatch}
+            />
+         );
       case 'ready': {
-         const remaining = round.players.filter(({ id }) => !match.expelled.includes(id));
+         const remaining = matchStatus(match).players;
          const starter = remaining.find(({ id }) => id === round.starterId) ?? remaining[0];
          return (
             <DebateCountdown
