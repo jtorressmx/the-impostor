@@ -27,6 +27,7 @@ import { DebateCountdown, QuitConfirmation, ResultCountdown } from './src/screen
 import { SetupScreen } from './src/screens/SetupScreen';
 import { VoteScreen } from './src/screens/VotingScreens';
 import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
+import { statusBarStyle } from './src/theme/tokens';
 import { GameBackdrop } from './src/ui/GameBackdrop';
 import { PresentationProvider, PresentationViewport, usePresentation } from './src/ui/Presentation';
 import { color } from './src/ui/theme';
@@ -105,7 +106,7 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
 }
 
 /**
- * Keeps the native splash visible until data, fonts, artwork and layout are ready.
+ * Keeps the native splash visible until data, fonts, artwork and layout are ready. Takes no input.
  * @returns The game inside its safe area.
  */
 function GameStartup(): ReactElement {
@@ -159,7 +160,7 @@ function GameStartup(): ReactElement {
       <PresentationViewport enabled={landscapeAllowed}>
          <View style={styles.surface} onLayout={() => setLayoutReady(true)}>
             <GameBackdrop />
-            <StatusBar barStyle="light-content" hidden={rotated && landscapeAllowed} />
+            <StatusBar barStyle={statusBarStyle} hidden={rotated && landscapeAllowed} />
             <View style={styles.content}>
                {storageError || assetError ? (
                   <SafeAreaView edges={['top']} style={styles.noticeArea}>

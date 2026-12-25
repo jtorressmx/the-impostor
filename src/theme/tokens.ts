@@ -19,6 +19,8 @@ export const palette = {
    bronze: '#D99A6C',
 } as const;
 
+export const statusBarStyle = 'light-content';
+
 export const color = {
    background: palette['ink-950'],
    surface: palette['ink-900'],
