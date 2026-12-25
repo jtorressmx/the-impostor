@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactElement, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode, type Ref } from 'react';
 import {
+   Keyboard,
    KeyboardAvoidingView,
    Modal,
    Platform,
    Pressable,
    ScrollView,
+   type ScrollViewInstance,
    StyleSheet,
    type StyleProp,
    type NativeScrollEvent,
@@ -16,7 +18,7 @@ import {
    useWindowDimensions,
    View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { sheetModalProps } from '../theme/components';
@@ -36,6 +38,7 @@ type PageProps = {
    onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
    maxWidth?: number;
    menu?: boolean;
+   followInputs?: boolean;
 };
 
 /**
@@ -46,6 +49,7 @@ type PageProps = {
  * @param props.onScroll Receives viewport updates while scrolling.
  * @param props.menu Whether to keep the skyline fully visible behind the main menu.
  * @param props.maxWidth Optional maximum width for content and footer.
+ * @param props.followInputs Whether to keep the focused row above the keyboard and footer.
  * @returns The native page layout.
  */
 export function Page({
@@ -53,11 +57,44 @@ export function Page({
    footer,
    onScroll,
    menu = false,
+   followInputs = false,
    maxWidth = size.sheet,
 }: PageProps): ReactElement {
    const { width, height } = useWindowDimensions();
    const landscape = width > height && height < size.compactHeight;
    const framed = !menu && width >= maxWidth + spacing.xxxl && height > size.compactHeight;
+   const insets = useSafeAreaInsets();
+   const scroll = useRef<ScrollViewInstance>(null);
+   const viewportHeight = useRef(0);
+   const scrollTop = useRef(0);
+   const trackInput = followInputs && Platform.OS !== 'web';
+
+   /**
+    * Scrolls the active field into the resized viewport. Takes no input.
+    * @returns Nothing.
+    */
+   function revealInput(): void {
+      const viewport = scroll.current;
+      const content = viewport?.getInnerViewRef();
+      const field = TextInput.State.currentlyFocusedInput();
+      if (!viewport || !content || !field || !Keyboard.isVisible()) return;
+      field.measureLayout(content, (_, top, _width, fieldHeight) => {
+         if (field !== TextInput.State.currentlyFocusedInput() || !viewportHeight.current) return;
+         const bottom = top + fieldHeight + space.md;
+         if (bottom > scrollTop.current + viewportHeight.current) {
+            viewport.scrollTo({ y: bottom - viewportHeight.current, animated: false });
+         } else if (top < scrollTop.current) {
+            viewport.scrollTo({ y: Math.max(0, top - space.md), animated: false });
+         }
+      });
+   }
+
+   useEffect(() => {
+      if (!trackInput) return;
+      const subscription = Keyboard.addListener('keyboardDidShow', revealInput);
+      return () => subscription.remove();
+   }, [trackInput]);
+
    return (
       <ScreenSurface
          variant={menu ? 'clear' : framed ? 'framed' : 'shaded'}
@@ -66,14 +103,33 @@ export function Page({
          <ScreenTransition>
             <KeyboardAvoidingView
                style={framed ? [styles.board, { maxWidth }] : styles.fill}
-               behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+               behavior={Platform.OS === 'ios' || trackInput ? 'padding' : undefined}
+               keyboardVerticalOffset={trackInput ? insets.top + (framed ? space.xl : 0) : 0}
             >
                <ScrollView
+                  ref={scroll}
+                  onFocus={trackInput ? revealInput : undefined}
+                  onLayout={
+                     trackInput
+                        ? ({ nativeEvent }) => {
+                             viewportHeight.current = nativeEvent.layout.height;
+                             revealInput();
+                          }
+                        : undefined
+                  }
+                  onContentSizeChange={trackInput ? revealInput : undefined}
                   showsVerticalScrollIndicator={!menu}
                   keyboardDismissMode="on-drag"
                   keyboardShouldPersistTaps="handled"
-                  onScroll={onScroll}
-                  scrollEventThrottle={onScroll ? 32 : undefined}
+                  onScroll={
+                     trackInput
+                        ? (event) => {
+                             scrollTop.current = event.nativeEvent.contentOffset.y;
+                             onScroll?.(event);
+                          }
+                        : onScroll
+                  }
+                  scrollEventThrottle={trackInput ? 16 : onScroll ? 32 : undefined}
                   contentContainerStyle={[styles.page, { maxWidth }]}
                >
                   {children}

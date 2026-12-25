@@ -528,7 +528,7 @@ export function SetupScreen({
 }
 
 /**
- * Manages the saved player roster.
+ * Keeps player names visible during roster edits.
  * @param props The saved setup and navigation controls.
  * @param props.data The saved settings.
  * @param props.dispatch Receives roster updates.
@@ -563,6 +563,7 @@ function PlayersPage({
    }
    return (
       <Page
+         followInputs
          footer={
             <Action
                label={saving ? 'Guardando…' : 'Guardar'}
