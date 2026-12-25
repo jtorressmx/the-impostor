@@ -18,31 +18,27 @@ export function useDebateClock(round: Round, debate: Debate) {
    const player = useAudioPlayer(alarm);
    const duration = round.seconds * 1000;
    const endsAt = deadline(round, debate);
-   const clockTime = debate.pausedAt ?? now;
+   const { pausedAt, startedAt } = debate;
+   const clockTime = pausedAt ?? now;
    const remaining = Math.min(duration, Math.max(0, endsAt - clockTime));
    const limited = round.seconds > 0;
    const timeUp = limited && remaining === 0;
 
    useEffect(() => {
-      if (timeUp) return;
+      if (timeUp || pausedAt !== null) return;
+      const elapsed = Math.max(0, now - startedAt);
+      const next = startedAt + (Math.floor(elapsed / 1000) + 1) * 1000;
+      const timer = setTimeout(() => setNow(Date.now()), Math.max(1, next - Date.now()));
+      return () => clearTimeout(timer);
+   }, [now, pausedAt, startedAt, timeUp]);
 
-      /**
-       * Refreshes the current time after a tick or a return to the app.
-       * @returns Nothing.
-       */
-      function tick(): void {
-         setNow(Date.now());
-      }
-
-      const interval = setInterval(tick, 150);
+   useEffect(() => {
+      if (timeUp || pausedAt !== null) return;
       const subscription = AppState.addEventListener('change', (state) => {
-         if (state === 'active') tick();
+         if (state === 'active') setNow(Date.now());
       });
-      return () => {
-         clearInterval(interval);
-         subscription.remove();
-      };
-   }, [timeUp]);
+      return () => subscription.remove();
+   }, [pausedAt, timeUp]);
 
    useEffect(() => {
       if (!timeUp) return;
