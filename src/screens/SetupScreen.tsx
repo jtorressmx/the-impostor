@@ -6,6 +6,7 @@ import { author, version } from '../../package.json';
 import group from '../assets/todos_felices.png';
 import {
    availableName,
+   expulsionsFor,
    MAX_NAME,
    MAX_PLAYERS,
    MAX_ROUNDS,
@@ -231,6 +232,23 @@ function RulesPage({
                description={`El impostor gana ${POINTS.impostorGuess} puntos si anuncia su acierto antes de decir la palabra o la adivina al ser expulsado.`}
                checked={setup.impostorGuess}
                onChange={(impostorGuess) => dispatch({ type: 'setup', patch: { impostorGuess } })}
+            />
+         </View>
+         <View style={[styles.surface, styles.ballotSetting]}>
+            <Text face="sans600" style={styles.ballotTitle}>
+               Expulsiones por votación
+            </Text>
+            <Text style={layout.muted}>
+               Durante el debate pueden expulsar a varias personas a la vez. La votación final
+               depende de cuántos impostores queden.
+            </Text>
+            <Stepper
+               min={1}
+               max={expulsionsFor(setup.players.length)}
+               value={setup.expulsionsPerVote}
+               onChange={(expulsionsPerVote) =>
+                  dispatch({ type: 'setup', patch: { expulsionsPerVote } })
+               }
             />
          </View>
          <View style={[styles.surface, styles.settings]}>
@@ -822,6 +840,8 @@ const styles = StyleSheet.create({
       backgroundColor: color.raised,
    },
    settings: { overflow: 'hidden' },
+   ballotSetting: { gap: space.xs, padding: space.inset, alignItems: 'flex-start' },
+   ballotTitle: { fontSize: typeSize.action },
    surface: {
       borderWidth: depth.outline,
       borderColor: color.outline,
