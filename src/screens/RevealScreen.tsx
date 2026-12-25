@@ -8,7 +8,7 @@ import type { GameAction } from '../game/state';
 import type { Round, RoundPhase } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
 import { curtain, screenMotion, size, typeSize } from '../theme/tokens';
-import { Action } from '../ui/components';
+import { Action, layout } from '../ui/components';
 import { Starlight, StatusBarShade } from '../ui/GameBackdrop';
 import { GameIllustration } from '../ui/GameIllustration';
 import { ArrowRightIcon, ChevronDownIcon } from '../ui/icons/UiIcons';
@@ -16,7 +16,7 @@ import { GamePiece } from '../ui/GamePiece';
 import { Entrance } from '../ui/ScreenTransition';
 import { color, radius, space } from '../ui/theme';
 import { useReducedMotion } from '../ui/useReducedMotion';
-import { QuitButton } from './RoundControls';
+import { AbsenceButton, QuitButton } from './RoundControls';
 
 type RevealPhase = Extract<RoundPhase, { kind: 'reveal' }>;
 type Props = { round: Round; phase: RevealPhase; dispatch: (action: GameAction) => void };
@@ -72,9 +72,15 @@ export function RevealScreen({ round, phase, dispatch }: Props): ReactElement {
          <View
             style={[
                styles.topActions,
-               { top: insets.top + space.xs, right: insets.right + space.sm },
+               layout.spread,
+               {
+                  top: insets.top + space.xs,
+                  left: insets.left + space.sm,
+                  right: insets.right + space.sm,
+               },
             ]}
          >
+            {!dragging && !phase.visible ? <AbsenceButton dispatch={dispatch} /> : <View />}
             <QuitButton dispatch={dispatch} bottom />
          </View>
       </View>
