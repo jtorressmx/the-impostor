@@ -1,6 +1,6 @@
-import { memo, useId, type ReactElement } from 'react';
+import { memo, useId, type ReactElement, type ReactNode } from 'react';
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, {
    Circle,
    Defs,
@@ -181,7 +181,41 @@ export function StatusBarShade(): ReactElement | null {
    );
 }
 
+/**
+ * Tints the entire window and keeps only the screen content inside the safe area.
+ * @param props The screen layout.
+ * @param props.children The controls and content to inset.
+ * @param props.variant The backdrop treatment for the active screen.
+ * @param props.insetBottom Whether the screen handles the bottom inset instead of its footer.
+ * @returns A full-window surface with inset content.
+ */
+export function ScreenSurface({
+   children,
+   variant = 'shaded',
+   insetBottom = true,
+}: {
+   children: ReactNode;
+   variant?: 'clear' | 'shaded' | 'framed';
+   insetBottom?: boolean;
+}): ReactElement {
+   return (
+      <View style={[styles.fill, styles[variant]]}>
+         <SafeAreaView
+            edges={insetBottom ? undefined : ['top', 'left', 'right']}
+            style={[styles.fill, variant === 'framed' && styles.frameSpacing]}
+         >
+            {children}
+         </SafeAreaView>
+      </View>
+   );
+}
+
 const styles = StyleSheet.create({
    city: { width: '100%', height: '100%' },
    shade: { position: 'absolute', top: 0, left: 0, right: 0 },
+   fill: { flex: 1 },
+   clear: { backgroundColor: 'transparent' },
+   shaded: { backgroundColor: color.shade },
+   framed: { backgroundColor: color.scrim },
+   frameSpacing: { paddingVertical: space.xl },
 });

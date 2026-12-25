@@ -22,6 +22,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { sheetModalProps } from '../theme/components';
 import { ThemeText as Text, useInputFont } from '../theme/fonts';
 import { depth, screenMotion, size, space as spacing, typeSize } from '../theme/tokens';
+import { ScreenSurface } from './GameBackdrop';
 import { GamePiece, type PieceName } from './GamePiece';
 import type { IconComponent } from './icons/base';
 import { CloseIcon } from './icons/UiIcons';
@@ -38,7 +39,7 @@ type PageProps = {
 };
 
 /**
- * Displays scrollable screen content with optional fixed actions.
+ * Displays scrollable content and optional fixed actions over the full-screen backdrop.
  * @param props The screen content and actions.
  * @param props.children The scrollable content.
  * @param props.footer Actions displayed below the scrollable content, when provided.
@@ -58,9 +59,9 @@ export function Page({
    const landscape = width > height && height < size.compactHeight;
    const framed = !menu && width >= maxWidth + spacing.xxxl && height > size.compactHeight;
    return (
-      <SafeAreaView
-         edges={footer && !framed ? ['top', 'left', 'right'] : undefined}
-         style={[styles.fill, !menu && styles.tint, framed && styles.boardSpace]}
+      <ScreenSurface
+         variant={menu ? 'clear' : framed ? 'framed' : 'shaded'}
+         insetBottom={!footer || framed}
       >
          <ScreenTransition>
             <KeyboardAvoidingView
@@ -109,7 +110,7 @@ export function Page({
                ) : null}
             </KeyboardAvoidingView>
          </ScreenTransition>
-      </SafeAreaView>
+      </ScreenSurface>
    );
 }
 
@@ -524,7 +525,6 @@ const hoverTransition = {
 };
 const styles = StyleSheet.create({
    hovered: { opacity: 0.9 },
-   boardSpace: { paddingVertical: space.xl, backgroundColor: color.scrim },
    board: {
       width: '100%',
       alignSelf: 'center',
@@ -543,7 +543,6 @@ const styles = StyleSheet.create({
       borderTopWidth: depth.outline,
       borderColor: color.border,
    },
-   tint: { backgroundColor: color.shade },
    compactFooter: { paddingVertical: spacing.xs, gap: spacing.xxs },
    compactAction: {
       minHeight: size.chip,
