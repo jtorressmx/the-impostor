@@ -273,12 +273,41 @@ function receive(frame: string | null, age = 0): void {
 let unsubscribe: (() => void) | null = null;
 
 /**
- * Connects the active display to the phone. Takes no input.
+ * Shares a single connection across compatible tabs. Takes no input.
  * @returns Nothing.
  */
 function connect(): void {
    if (unsubscribe) return;
-   unsubscribe = subscribe(receive);
+   try {
+      const worker = new SharedWorker('remote/web/feed.js', { type: 'module' });
+      /**
+       * Detaches this tab without interrupting the other viewers. Takes no input.
+       * @returns Nothing.
+       */
+      function close(): void {
+         worker.port.postMessage('close');
+         worker.port.close();
+      }
+      worker.port.onmessage = (event: MessageEvent<unknown>) => {
+         const data = event.data;
+         if (
+            record(data) &&
+            typeof data.received === 'number' &&
+            (data.frame === null || typeof data.frame === 'string')
+         ) {
+            receive(data.frame, Date.now() - data.received);
+         }
+      };
+      worker.onerror = (error) => {
+         error.preventDefault();
+         if (unsubscribe !== close) return;
+         close();
+         unsubscribe = subscribe(receive);
+      };
+      unsubscribe = close;
+   } catch {
+      unsubscribe = subscribe(receive);
+   }
 }
 
 window.addEventListener('pagehide', () => {

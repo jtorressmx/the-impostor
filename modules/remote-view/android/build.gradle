@@ -28,7 +28,7 @@ def compileViewer = tasks.register('compileViewer', Exec) {
    commandLine 'node', 'node_modules/typescript/bin/tsc', '--ignoreConfig', '--strict',
       '--target', 'es2020', '--module', 'esnext', '--moduleResolution', 'bundler',
       '--lib', 'es2022,dom', '--rootDir', 'src', '--outDir', viewerScripts,
-      'src/remote/web/display.ts'
+      'src/remote/web/display.ts', 'src/remote/web/feed.ts'
 }
 def bundleViewer = tasks.register('bundleViewer', Sync) {
    dependsOn compileViewer, optimizeViewer

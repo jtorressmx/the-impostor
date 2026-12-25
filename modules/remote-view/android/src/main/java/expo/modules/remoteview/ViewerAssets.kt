@@ -8,6 +8,7 @@ internal class ViewerAssets(private val context: Context) {
       "index.html" to "text/html; charset=utf-8",
       "display.css" to "text/css; charset=utf-8",
       "remote/web/display.js" to "text/javascript; charset=utf-8",
+      "remote/web/feed.js" to "text/javascript; charset=utf-8",
       "remote/web/connection.js" to "text/javascript; charset=utf-8",
       "theme/tokens.js" to "text/javascript; charset=utf-8",
       "display.ttf" to "font/ttf",
