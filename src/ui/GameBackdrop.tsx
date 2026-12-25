@@ -139,7 +139,6 @@ export const Starlight = memo(function Starlight(): ReactElement {
  */
 export function GameBackdrop(): ReactElement {
    const { width, height } = useWindowDimensions();
-   const { top } = useSafeAreaInsets();
    return (
       <View pointerEvents="none" style={StyleSheet.absoluteFill} aria-hidden>
          <Image
@@ -149,24 +148,40 @@ export function GameBackdrop(): ReactElement {
             fadeDuration={0}
             style={styles.city}
          />
-         {top > 0 ? (
-            <Svg style={StyleSheet.absoluteFill} width="100%" height={top + space.xl}>
-               <Defs>
-                  <LinearGradient id="sky-shadow" x2="0%" y2="100%">
-                     <Stop offset="0%" stopColor={color.background} stopOpacity={0.78} />
-                     <Stop
-                        offset={top / (top + space.xl)}
-                        stopColor={color.background}
-                        stopOpacity={0.52}
-                     />
-                     <Stop offset="100%" stopColor={color.background} stopOpacity={0} />
-                  </LinearGradient>
-               </Defs>
-               <Rect width="100%" height="100%" fill="url(#sky-shadow)" />
-            </Svg>
-         ) : null}
+         <StatusBarShade />
       </View>
    );
 }
 
-const styles = StyleSheet.create({ city: { width: '100%', height: '100%' } });
+/**
+ * Maintains contrast behind the status icons as artwork moves beneath them. Takes no input.
+ * @returns A fixed fade across the top inset, or nothing when the inset is absent.
+ */
+export function StatusBarShade(): ReactElement | null {
+   const { top } = useSafeAreaInsets();
+   const id = 'status-shade-' + useId().replace(/[^a-z0-9-]/gi, '');
+   if (top <= 0) return null;
+   const height = top + space.xl;
+   return (
+      <View pointerEvents="none" style={[styles.shade, { height }]} aria-hidden>
+         <Svg width="100%" height="100%" accessible={false}>
+            <Defs>
+               <LinearGradient id={id} x2="0%" y2="100%">
+                  <Stop
+                     offset={(top * 0.75) / height}
+                     stopColor={color.background}
+                     stopOpacity={0.78}
+                  />
+                  <Stop offset="100%" stopColor={color.background} stopOpacity={0} />
+               </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill={`url(#${id})`} />
+         </Svg>
+      </View>
+   );
+}
+
+const styles = StyleSheet.create({
+   city: { width: '100%', height: '100%' },
+   shade: { position: 'absolute', top: 0, left: 0, right: 0 },
+});
