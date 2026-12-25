@@ -1,16 +1,24 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { AccessibilityInfo, Platform } from 'react-native';
 
 const mediaQuery = '(prefers-reduced-motion: reduce)';
-let nativeReducedMotion = true;
+export const MotionPreference = createContext(true);
+
+/**
+ * Reads the app's shared motion setting. Takes no input.
+ * @returns Whether to omit animated transitions.
+ */
+export function useReducedMotion(): boolean {
+   return useContext(MotionPreference);
+}
 
 /**
  * Observes the device's motion preference without inputs.
  * @returns Whether screen transitions should be skipped.
  */
-export function useReducedMotion(): boolean {
+export function useMotionPreference(): boolean {
    const [reduced, setReduced] = useState(() =>
-      Platform.OS === 'web' ? window.matchMedia(mediaQuery).matches : nativeReducedMotion
+      Platform.OS === 'web' ? window.matchMedia(mediaQuery).matches : true
    );
    useEffect(() => {
       if (Platform.OS === 'web') {
@@ -22,15 +30,11 @@ export function useReducedMotion(): boolean {
       let pending = true;
       const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
          pending = false;
-         nativeReducedMotion = enabled;
          setReduced(enabled);
       });
       void AccessibilityInfo.isReduceMotionEnabled().then(
          (enabled) => {
-            if (pending) {
-               nativeReducedMotion = enabled;
-               setReduced(enabled);
-            }
+            if (pending) setReduced(enabled);
          },
          () => {
             if (pending) setReduced(true);

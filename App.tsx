@@ -38,6 +38,7 @@ import { statusBarStyle } from './src/theme/tokens';
 import { GameBackdrop } from './src/ui/GameBackdrop';
 import { PresentationProvider, PresentationViewport, usePresentation } from './src/ui/Presentation';
 import { color } from './src/ui/theme';
+import { MotionPreference, useMotionPreference } from './src/ui/useReducedMotion';
 
 const startupAssets = [cover, logo, city, portrait, pieces].filter(
    (source): source is number => typeof source === 'number'
@@ -238,12 +239,15 @@ function GameStartup(): ReactElement {
  * @returns The Expo game root.
  */
 export default function App(): ReactElement {
+   const reduced = useMotionPreference();
    return (
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
          <ThemeFonts>
-            <PresentationProvider>
-               <GameStartup />
-            </PresentationProvider>
+            <MotionPreference value={reduced}>
+               <PresentationProvider>
+                  <GameStartup />
+               </PresentationProvider>
+            </MotionPreference>
          </ThemeFonts>
       </SafeAreaProvider>
    );
