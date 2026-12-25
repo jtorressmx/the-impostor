@@ -9,6 +9,7 @@ import type {
    RoundEnd,
    Standing,
    Stats,
+   VoteCount,
 } from './types';
 
 export const MIN_PLAYERS = 3;
@@ -150,6 +151,26 @@ function roundRandom(seed: number): (size: number) => number {
       value = (Math.imul(value, 1664525) + 1013904223) >>> 0;
       return Math.floor((value / 2 ** 32) * size);
    };
+}
+
+/**
+ * Draws only the remaining places at a tied cutoff.
+ * @param ranked Positive vote counts ordered from highest to lowest.
+ * @param required The maximum number of expulsions.
+ * @param seed Random input from the host.
+ * @returns The top candidates with any drawn places marked.
+ */
+export function mostVoted(ranked: VoteCount[], required: number, seed: number): VoteCount[] {
+   const cutoff = ranked[required - 1];
+   if (!cutoff || cutoff.votes !== ranked[required]?.votes) return ranked.slice(0, required);
+   const winners = ranked.filter(({ votes }) => votes > cutoff.votes);
+   const tied = ranked.filter(({ votes }) => votes === cutoff.votes);
+   const draw = roundRandom(seed);
+   while (winners.length < required) {
+      const [entry] = tied.splice(draw(tied.length), 1);
+      winners.push({ ...entry, byDraw: true });
+   }
+   return winners;
 }
 
 /**
