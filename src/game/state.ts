@@ -109,19 +109,21 @@ export function startRoundAction(): GameAction {
  * @param match The match and its current expulsions.
  * @param outcome The reason and winner.
  * @param guesserId The player who guessed the word, when applicable.
+ * @param endingVote The players expelled by the deciding vote, if applicable.
  * @returns The result phase and updated standings.
  */
 function finish(
    state: GameState,
    match: Match,
    outcome: Outcome,
-   guesserId: string | null = null
+   guesserId: string | null = null,
+   endingVote?: string[]
 ): GameState {
    const participants = {
       ...match.round,
       players: match.round.players.filter(({ id }) => !match.absent.includes(id)),
    };
-   const end = scoreRound(participants, outcome, guesserId);
+   const end = { ...scoreRound(participants, outcome, guesserId), endingVote };
    return {
       ...state,
       data: {
@@ -268,7 +270,7 @@ function play(state: GameState, action: MatchAction): GameState {
             phase: { ...phase, pending: action.id },
          };
          const { outcome } = matchStatus(updated);
-         return outcome ? finish(state, updated, outcome) : { ...state, match: updated };
+         return outcome ? finish(state, updated, outcome, null, [action.id]) : { ...state, match: updated };
       }
       case 'resolve-expulsion': {
          if (phase.kind !== 'debate' || !phase.pending) return state;
@@ -348,8 +350,8 @@ function play(state: GameState, action: MatchAction): GameState {
             expelled: [...expelled, ...action.ids],
          };
          return matchStatus(updated).impostorIds.length
-            ? finish(state, updated, { winner: 'impostores', reason: 'tiempo' })
-            : finish(state, updated, { winner: 'civiles', reason: 'atrapados' });
+            ? finish(state, updated, { winner: 'impostores', reason: 'tiempo' }, null, action.ids)
+            : finish(state, updated, { winner: 'civiles', reason: 'atrapados' }, null, action.ids);
       }
       case 'open-word': {
          if (

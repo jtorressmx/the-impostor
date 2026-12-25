@@ -15,6 +15,7 @@ import { ArrowLeftIcon, ArrowRightIcon } from '../ui/icons/UiIcons';
 import { PresentationControls, usePresentation } from '../ui/Presentation';
 import { Entrance } from '../ui/ScreenTransition';
 import { color, radius, space } from '../ui/theme';
+import { RevealedRoles } from './RoundControls';
 
 type Props = {
    data: GameData;
@@ -46,7 +47,9 @@ function reasonText(match: Match, end: RoundEnd): string {
    const hidden = players.filter(({ id }) => impostorIds.includes(id));
    switch (end.reason) {
       case 'atrapados':
-         return 'Descubrieron a todos los impostores.';
+         return match.absent.some((id) => match.round.impostorIds.includes(id))
+            ? 'No quedan impostores en juego.'
+            : 'Descubrieron a todos los impostores.';
       case 'superados':
          return hidden.length === 1 && civilians === 1
             ? 'Solo quedaron un impostor y un civil.'
@@ -81,6 +84,7 @@ function reasonText(match: Match, end: RoundEnd): string {
 export function ResultScreen({ data, match, end, dispatch }: Props): ReactElement {
    const { rotated } = usePresentation();
    const { round } = match;
+   const previous = match.expelled.filter((id) => !end.endingVote?.includes(id));
    const { height } = useWindowDimensions();
    const compact = rotated && height < size.compactHeight;
    const RankingPanel = rotated ? View : Panel;
@@ -88,7 +92,9 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
       round.players.some((player) => player.id === id)
    );
    const complete = seriesComplete(data);
-   const impostors = round.players.filter(({ id }) => round.impostorIds.includes(id));
+   const impostors = round.players.filter(
+      ({ id }) => round.impostorIds.includes(id) && !match.absent.includes(id)
+   );
    const civiliansWin = end.winner === 'civiles';
    const title = civiliansWin
       ? 'Ganan los civiles'
@@ -157,6 +163,22 @@ export function ResultScreen({ data, match, end, dispatch }: Props): ReactElemen
                      {round.word}
                   </Text>
                </Entrance>
+               {end.endingVote ? (
+                  <View style={styles.detailSection}>
+                     <Eyebrow>
+                        {end.endingVote.length === 1
+                           ? 'Expulsado en esta votación'
+                           : 'Expulsados en esta votación'}
+                     </Eyebrow>
+                     <RevealedRoles match={match} ids={end.endingVote} />
+                  </View>
+               ) : null}
+               {previous.length ? (
+                  <View style={styles.detailSection}>
+                     <Eyebrow>Expulsiones anteriores</Eyebrow>
+                     <RevealedRoles match={match} ids={previous} />
+                  </View>
+               ) : null}
                {!civiliansWin || end.reason === 'dicha' ? (
                   <View style={styles.detailSection}>
                      <Eyebrow>{impostors.length === 1 ? 'Impostor' : 'Impostores'}</Eyebrow>

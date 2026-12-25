@@ -51,7 +51,11 @@ export type Outcome = { winner: 'civiles' | 'impostores' } & (
    | { reason: 'dicha'; speakerId: string }
 );
 
-export type RoundEnd = Outcome & { guesserId: string | null; deltas: Record<string, number> };
+export type RoundEnd = Outcome & {
+   guesserId: string | null;
+   deltas: Record<string, number>;
+   endingVote?: string[];
+};
 export type Debate = {
    kind: 'debate';
    startedAt: number;
