@@ -11,6 +11,7 @@ import {
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { ThemeText as Text } from '../theme/fonts';
+import { size } from '../theme/tokens';
 import { IconAction, layout } from './components';
 import { ClockwiseIcon } from './icons/UiIcons';
 
@@ -101,14 +102,14 @@ export function PresentationViewport({
 }
 
 /**
- * Displays a compact native orientation toggle.
+ * Displays the native rotation control with clearance below the status bar. Takes no input.
  * @returns The native rotation action or nothing in a browser.
  */
 export function PresentationControls(): ReactElement | null {
    const { rotated, setRequestedLandscape, error } = usePresentation();
    if (Platform.OS === 'web') return null;
    return (
-      <View>
+      <View style={!rotated && styles.portraitControl}>
          <IconAction
             icon={ClockwiseIcon}
             label={rotated ? 'Volver a vertical' : 'Rotar a horizontal'}
@@ -124,4 +125,7 @@ export function PresentationControls(): ReactElement | null {
    );
 }
 
-const styles = StyleSheet.create({ fill: { flex: 1 } });
+const styles = StyleSheet.create({
+   fill: { flex: 1 },
+   portraitControl: { minHeight: size.primaryButton, justifyContent: 'center' },
+});
