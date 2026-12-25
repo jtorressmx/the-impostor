@@ -143,6 +143,31 @@ function roundRandom(seed: number): (size: number) => number {
 }
 
 /**
+ * Draws distinct impostors, giving consecutive repeaters one round off when possible.
+ * @param data The current roster, role count and recent assignments.
+ * @param draw Returns a random index below the supplied pool size.
+ * @returns The selected player identifiers.
+ */
+function drawImpostors(data: GameData, draw: (size: number) => number): string[] {
+   const { players, impostors } = data.setup;
+   const count = Math.max(1, Math.min(impostors, maxImpostors(players.length)));
+   const [last = [], previous = []] = data.recentImpostors;
+   const eligible: string[] = [];
+   const resting: string[] = [];
+   for (const { id } of players) {
+      const pool = last.includes(id) && previous.includes(id) ? resting : eligible;
+      pool.push(id);
+   }
+   const selected: string[] = [];
+   while (selected.length < count) {
+      const pool = eligible.length ? eligible : resting;
+      const [id] = pool.splice(draw(pool.length), 1);
+      selected.push(id);
+   }
+   return selected;
+}
+
+/**
  * Draws a secret word, roles and turn order for a valid setup.
  * @param data The current setup and players.
  * @param usedWords Word keys used earlier in the session.
@@ -167,20 +192,12 @@ export function dealRound(data: GameData, usedWords: string[], number: number, s
    const pick = candidates[draw(candidates.length)];
    used.add(pick.key);
 
-   const shuffledIds = players.map(({ id }) => id);
-   for (let index = shuffledIds.length - 1; index > 0; index -= 1) {
-      const other = draw(index + 1);
-      [shuffledIds[index], shuffledIds[other]] = [shuffledIds[other], shuffledIds[index]];
-   }
    const round: Round = {
       number,
       players,
       word: pick.word,
       hint: pick.hint,
-      impostorIds: shuffledIds.slice(
-         0,
-         Math.max(1, Math.min(setup.impostors, maxImpostors(players.length)))
-      ),
+      impostorIds: drawImpostors(data, draw),
       starterId: players[draw(players.length)].id,
       seconds:
          setup.seconds !== null && setup.seconds > 0
