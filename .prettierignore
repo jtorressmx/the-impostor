@@ -1,5 +1,6 @@
 /.expo/
 /android/
+/modules/*/android/build/
 /dist/
 /ios/
 /package-lock.json

@@ -4,7 +4,14 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-   globalIgnores(['.expo/', 'android/', 'dist/', 'figma_boceto/', 'ios/']),
+   globalIgnores([
+      '.expo/',
+      'android/',
+      'modules/*/android/build/',
+      'dist/',
+      'figma_boceto/',
+      'ios/',
+   ]),
    js.configs.recommended,
    tseslint.configs.recommended,
    {
