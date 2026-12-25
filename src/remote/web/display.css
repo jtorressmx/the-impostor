@@ -236,6 +236,15 @@ h1 {
 #players :is(.selected, .turn) span {
    color: inherit;
 }
+#players.many {
+   grid-template-columns: repeat(3, minmax(0, 1fr));
+   font-size: 0.8em;
+   gap: var(--space-xs);
+}
+#players.many > div {
+   min-height: 3em;
+   padding: 0.38em;
+}
 #poll-heading {
    text-align: center;
    font-size: 1.45em;
@@ -254,6 +263,9 @@ h1 {
    color: var(--signal);
    font-weight: 800;
    white-space: nowrap;
+}
+[data-phase='result'] #players.many {
+   font-size: 0.7em;
 }
 [data-phase='expulsion'] #players:has(> div:only-child) {
    grid-template-columns: minmax(0, 1fr);
@@ -296,6 +308,11 @@ h1 {
 [data-phase='ranking'] #ranking {
    border: 0;
 }
+[data-phase='ranking'] #ranking:has(div:nth-child(11)) {
+   grid-template-columns: repeat(2, minmax(0, 1fr));
+   column-gap: var(--space-xl);
+   font-size: 0.85em;
+}
 #config {
    padding: calc(var(--gap) * 1.5) 1vw;
    background: #100c29d9;
@@ -325,4 +342,35 @@ dd {
 #packages strong {
    color: var(--signal);
    margin-right: var(--space-xs);
+}
+@media (min-aspect-ratio: 11/10) and (min-width: 761px) {
+   #stage.with-podium {
+      display: grid;
+      grid-template-columns: minmax(0, 38fr) minmax(0, 62fr);
+      align-content: center;
+      gap: var(--gap) 3vw;
+   }
+   .with-podium #focus {
+      align-self: end;
+   }
+   .with-podium #art {
+      height: min(21vh, 19vw);
+   }
+   .with-podium h1,
+   .with-podium #subtitle {
+      font-size: min(3vw, 5.5vh);
+   }
+   .with-podium #group {
+      display: contents;
+   }
+   .with-podium #players {
+      grid-column: 2;
+      grid-row: 1/3;
+   }
+   .with-podium #ranking {
+      align-self: start;
+   }
+   [data-phase='ranking'] #group:has(div:nth-child(11)) {
+      flex-basis: 60%;
+   }
 }
