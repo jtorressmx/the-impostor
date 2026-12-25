@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { memo, useEffect, useState, type ReactElement } from 'react';
 import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,7 +19,7 @@ import {
    setupProblem,
 } from '../game/rules';
 import { startRoundAction, type GameAction } from '../game/state';
-import type { GameData } from '../game/types';
+import type { GameData, Player } from '../game/types';
 import { RemoteViewButton } from '../remote/RemoteView';
 import { Stepper } from '../theme/components';
 import { ThemeText as Text } from '../theme/fonts';
@@ -511,6 +511,56 @@ export function SetupScreen({
 }
 
 /**
+ * Edits one player's name while preserving the active input value.
+ * @param props The player and available actions.
+ * @param props.id The player's identifier.
+ * @param props.name The saved name.
+ * @param props.number The one-based position in the roster.
+ * @param props.invalid Whether the name is empty or repeated.
+ * @param props.removable Whether the roster allows removal.
+ * @param props.dispatch Receives name changes and removal requests.
+ * @returns A name field and its removal control.
+ */
+const PlayerField = memo(function PlayerField({
+   id,
+   name,
+   number,
+   invalid,
+   removable,
+   dispatch,
+}: Player & {
+   number: number;
+   invalid: boolean;
+   removable: boolean;
+   dispatch: (action: GameAction) => void;
+}): ReactElement {
+   const [draft, setDraft] = useState<string | null>(null);
+   return (
+      <View style={[styles.surface, styles.player, invalid && styles.invalid]}>
+         <GamePiece name="player" />
+         <Field
+            label={`Nombre del jugador ${number}`}
+            value={draft ?? name}
+            placeholder={`Jugador ${number}`}
+            maxLength={MAX_NAME}
+            style={styles.playerField}
+            onChange={(name) => {
+               setDraft(name);
+               dispatch({ type: 'rename-player', id, name });
+            }}
+            onBlur={() => setDraft(null)}
+         />
+         <IconAction
+            label={`Eliminar a ${name || `jugador ${number}`}`}
+            icon={TrashIcon}
+            disabled={!removable}
+            onPress={() => dispatch({ type: 'remove-player', id })}
+         />
+      </View>
+   );
+});
+
+/**
  * Keeps player names visible during roster edits.
  * @param props The saved setup and navigation controls.
  * @param props.data The saved settings.
@@ -527,7 +577,6 @@ function PlayersPage({
 }: SubpageProps & { save: () => Promise<boolean> }): ReactElement {
    const [draft, setDraft] = useState('');
    const [saving, setSaving] = useState(false);
-   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
    const players = data.setup.players;
    const names = players.map(({ name }) => nameKey(name));
    const duplicates = new Set(names.filter((name, index) => name && names.indexOf(name) !== index));
@@ -570,35 +619,15 @@ function PlayersPage({
          </Text>
          <View style={layout.stack}>
             {players.map((player, index) => (
-               <View
+               <PlayerField
                   key={player.id}
-                  style={[
-                     styles.surface,
-                     styles.player,
-                     (!nameKey(player.name) || duplicates.has(nameKey(player.name))) &&
-                        styles.invalid,
-                  ]}
-               >
-                  <GamePiece name="player" />
-                  <Field
-                     label={`Nombre del jugador ${index + 1}`}
-                     value={editing?.id === player.id ? editing.name : player.name}
-                     placeholder={`Jugador ${index + 1}`}
-                     maxLength={MAX_NAME}
-                     style={styles.playerField}
-                     onChange={(name) => {
-                        setEditing({ id: player.id, name });
-                        dispatch({ type: 'rename-player', id: player.id, name });
-                     }}
-                     onBlur={() => setEditing(null)}
-                  />
-                  <IconAction
-                     label={`Eliminar a ${player.name || `jugador ${index + 1}`}`}
-                     icon={TrashIcon}
-                     disabled={players.length <= MIN_PLAYERS}
-                     onPress={() => dispatch({ type: 'remove-player', id: player.id })}
-                  />
-               </View>
+                  id={player.id}
+                  name={player.name}
+                  number={index + 1}
+                  invalid={!names[index] || duplicates.has(names[index])}
+                  removable={players.length > MIN_PLAYERS}
+                  dispatch={dispatch}
+               />
             ))}
          </View>
          {players.length < MAX_PLAYERS ? (
