@@ -244,13 +244,14 @@ export function dealRound(data: GameData, usedWords: string[], number: number, s
 }
 
 /**
- * Finds the players still in the round and the outcome of any expulsion.
- * @param match The active match and its expulsions.
- * @returns The eligible players, side counts and outcome when decided.
+ * Finds the players still in the round and the current outcome.
+ * @param match The active match with expulsions and absences.
+ * @returns The eligible players, side counts and outcome.
  */
 export function matchStatus(match: Match) {
-   const players = match.round.players.filter((player) => !match.expelled.includes(player.id));
-   const impostorIds = match.round.impostorIds.filter((id) => !match.expelled.includes(id));
+   const inactive = new Set([...match.expelled, ...match.absent]);
+   const players = match.round.players.filter((player) => !inactive.has(player.id));
+   const impostorIds = match.round.impostorIds.filter((id) => !inactive.has(id));
    const civilians = players.length - impostorIds.length;
    const outcome: Outcome | null =
       impostorIds.length === 0

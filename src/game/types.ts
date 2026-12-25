@@ -70,7 +70,13 @@ export type RoundPhase =
    | { kind: 'word'; resume: Debate }
    | { kind: 'vote'; until: number | null; resume: Debate }
    | { kind: 'result'; end: RoundEnd };
-export type Match = { round: Round; expelled: string[]; phase: RoundPhase };
+export type Match = {
+   round: Round;
+   expelled: string[];
+   tally: VoteCount[];
+   absent: string[];
+   phase: RoundPhase;
+};
 
 export type GameState = {
    data: GameData;

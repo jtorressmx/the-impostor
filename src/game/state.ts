@@ -108,11 +108,15 @@ function finish(
    outcome: Outcome,
    guesserId: string | null = null
 ): GameState {
-   const end = scoreRound(match.round, outcome, guesserId);
+   const participants = {
+      ...match.round,
+      players: match.round.players.filter(({ id }) => !match.absent.includes(id)),
+   };
+   const end = scoreRound(participants, outcome, guesserId);
    return {
       ...state,
       data: {
-         ...recordRound(state.data, match.round, end),
+         ...recordRound(state.data, participants, end),
          completedRounds: state.data.completedRounds + Number(state.data.setup.roundLimit > 0),
       },
       match: { ...match, phase: { kind: 'result', end } },
@@ -535,6 +539,8 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
             match: {
                round,
                expelled: [],
+               tally: [],
+               absent: [],
                phase: continuing
                   ? { kind: 'reveal', index: 0, visible: false, seen: false }
                   : { kind: 'packages' },
