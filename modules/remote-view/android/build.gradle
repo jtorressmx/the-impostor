@@ -1,0 +1,41 @@
+plugins {
+   id 'com.android.library'
+   id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.remoteview'
+version = '1.0.0'
+
+android {
+   namespace 'expo.modules.remoteview'
+}
+
+def workspace = rootDir.parentFile
+def viewerScripts = layout.buildDirectory.dir('generated/viewerScripts').get().asFile
+def viewerMedia = layout.buildDirectory.dir('generated/viewerMedia').get().asFile
+def viewerAssets = layout.buildDirectory.dir('generated/viewerAssets').get().asFile
+def optimizeViewer = tasks.register('optimizeViewer', Exec) {
+   workingDir workspace
+   inputs.files("${workspace}/modules/remote-view/optimize.mts", "${workspace}/package-lock.json",
+      fileTree("${workspace}/src/assets") { include '*.png' })
+   outputs.dir viewerMedia
+   commandLine 'node', '--experimental-strip-types', 'modules/remote-view/optimize.mts', viewerMedia
+}
+def compileViewer = tasks.register('compileViewer', Exec) {
+   workingDir workspace
+   inputs.files(fileTree("${workspace}/src/remote/web") { include '*.ts' }, "${workspace}/src/theme/tokens.ts")
+   outputs.dir viewerScripts
+   commandLine 'node', 'node_modules/typescript/bin/tsc', '--ignoreConfig', '--strict',
+      '--target', 'es2020', '--module', 'esnext', '--moduleResolution', 'bundler',
+      '--lib', 'es2022,dom', '--rootDir', 'src', '--outDir', viewerScripts,
+      'src/remote/web/display.ts'
+}
+def bundleViewer = tasks.register('bundleViewer', Sync) {
+   dependsOn compileViewer, optimizeViewer
+   into viewerAssets
+   from(viewerMedia) { into 'remote' }
+   from("${workspace}/src/remote/web") { include '*.css', '*.html'; into 'remote' }
+   from(viewerScripts) { include 'remote/web/*.js', 'theme/tokens.js'; into 'remote' }
+}
+android.sourceSets.main.assets.srcDir(viewerAssets)
+tasks.named('preBuild').configure { dependsOn bundleViewer }
