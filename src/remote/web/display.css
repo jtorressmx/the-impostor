@@ -114,6 +114,34 @@ header span {
    background: var(--mint);
    box-shadow: 0 0 0.65em var(--mint);
 }
+#fullscreen {
+   color: var(--bone);
+   background: var(--ink-900);
+   padding: var(--space-sm) var(--space-md);
+   font: inherit;
+   font-weight: 800;
+   border: 1px solid var(--ink-600);
+   border-radius: var(--radius-control);
+   cursor: pointer;
+}
+#fullscreen:hover {
+   background: var(--ink-850);
+}
+#fullscreen:focus-visible {
+   outline: 2px solid var(--signal);
+   outline-offset: var(--space-xxs);
+}
+:fullscreen #fullscreen {
+   background: transparent;
+   border-color: transparent;
+}
+:fullscreen #fullscreen:hover {
+   border-color: var(--ink-600);
+}
+#notice {
+   text-align: center;
+   color: var(--signal-soft);
+}
 #stage {
    flex: 1;
    display: flex;
@@ -407,6 +435,9 @@ dd {
    #view {
       flex-direction: column;
       gap: var(--space-xs);
+   }
+   #fullscreen {
+      padding: var(--space-xs);
    }
    #screen {
       padding: var(--space-lg) 5vw;

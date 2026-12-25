@@ -1,5 +1,6 @@
 import { palette, radius, space } from '../../theme/tokens.js';
 import { subscribe } from './connection.js';
+import { projection } from './projection.js';
 import type { PublicPlayer, PublicScreen } from './types.js';
 
 type Update = { now: number; view: PublicScreen };
@@ -109,6 +110,9 @@ const progress = element('progress');
 let deadline: number | null = null;
 let lastFrame = '';
 let countdown = false;
+const signal = element('signal');
+if (!(signal instanceof HTMLVideoElement)) throw new Error('Missing live signal');
+const setLive = projection(element('fullscreen'), signal, element('notice'));
 
 /**
  * Updates the clock using elapsed browser time since the last host event. Takes no input.
@@ -211,6 +215,7 @@ function render({ now, view }: Update): void {
    const frame = JSON.stringify(view);
    loading.hidden = true;
    screen.hidden = false;
+   setLive(true);
    deadline = view.until === null ? null : performance.now() + (view.until - now);
    countdown = view.phase === 'ready' || view.phase === 'countdown';
    clock.hidden = deadline === null;
@@ -244,6 +249,7 @@ function render({ now, view }: Update): void {
  * @returns Nothing.
  */
 function disconnected(): void {
+   setLive(false);
    deadline = null;
    screen.hidden = true;
    loading.hidden = false;
