@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { Animated, Easing, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemeText as Text } from '../theme/fonts';
 import { loadingMotion, size, space as themeSpace } from '../theme/tokens';
+import { ScreenSurface } from '../ui/GameBackdrop';
 import { GameCover } from '../ui/GameIllustration';
 import { color, radius, space } from '../ui/theme';
 import { useReducedMotion } from '../ui/useReducedMotion';
@@ -12,7 +12,7 @@ const trackWidth = themeSpace.xxxl * 3;
 const segmentWidth = themeSpace.xxxl;
 
 /**
- * Shows a branded screen while the game restores its initial data.
+ * Shows the cover while the game restores its initial data. Takes no input.
  * @returns The startup cover and indeterminate loading indicator.
  */
 export function LoadingScreen(): ReactElement {
@@ -36,7 +36,7 @@ export function LoadingScreen(): ReactElement {
    }, [progress, reduced]);
 
    return (
-      <SafeAreaView style={styles.screen}>
+      <ScreenSurface variant="clear">
          <View style={styles.content}>
             <GameCover artHeight={Math.min(312, Math.max(112, height * 0.36))} />
             <View
@@ -69,13 +69,20 @@ export function LoadingScreen(): ReactElement {
                </Text>
             </View>
          </View>
-      </SafeAreaView>
+      </ScreenSurface>
    );
 }
 
 const styles = StyleSheet.create({
-   screen: { flex: 1, justifyContent: 'center', paddingHorizontal: space.lg },
-   content: { width: '100%', maxWidth: size.sheet, alignSelf: 'center', gap: space.xl },
+   content: {
+      flex: 1,
+      justifyContent: 'center',
+      width: '100%',
+      maxWidth: size.sheet + space.lg * 2,
+      alignSelf: 'center',
+      paddingHorizontal: space.lg,
+      gap: space.xl,
+   },
    status: { alignItems: 'center', gap: space.sm },
    track: {
       width: trackWidth,
