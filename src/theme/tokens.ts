@@ -90,7 +90,7 @@ export const depth = {
    panel: '0px 4px 0px #100929B3',
    key: '0px 2px 0px #10092999',
 } as const;
-export const loadingMotion = { duration: 1100 } as const;
+export const loadingMotion = { width: 168, lift: 1.12, duration: 480 } as const;
 export const screenMotion = { duration: 350, offset: space.md, stagger: 85, tap: 180 } as const;
 
 export const motion = {

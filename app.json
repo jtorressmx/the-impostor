@@ -40,8 +40,8 @@
             "expo-splash-screen",
             {
                "backgroundColor": "#100C29",
-               "image": "./src/assets/portada.png",
-               "imageWidth": 180,
+               "image": "./src/assets/impostor.png",
+               "imageWidth": 168,
                "resizeMode": "contain",
                "dark": {
                   "backgroundColor": "#100C29"

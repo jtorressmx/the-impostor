@@ -1,4 +1,11 @@
-import { useId, type ReactElement } from 'react';
+import {
+   createContext,
+   useContext,
+   useId,
+   type ComponentRef,
+   type ReactElement,
+   type RefObject,
+} from 'react';
 import {
    Image,
    StyleSheet,
@@ -15,6 +22,10 @@ import logo from '../assets/impostor.png';
 import cover from '../assets/portada.png';
 import { size } from '../theme/tokens';
 import { Entrance } from './ScreenTransition';
+
+export const IntroLogoTarget = createContext<RefObject<ComponentRef<typeof View> | null> | null>(
+   null
+);
 
 /**
  * Displays a decorative game illustration without cropping it.
@@ -112,6 +123,7 @@ export function ExpulsionIllustration({
  * @returns The game cover.
  */
 export function GameCover({ artHeight = 240 }: { artHeight?: number }): ReactElement {
+   const target = useContext(IntroLogoTarget);
    return (
       <View
          style={[styles.cover, { height: artHeight }]}
@@ -122,9 +134,11 @@ export function GameCover({ artHeight = 240 }: { artHeight?: number }): ReactEle
          <Entrance style={styles.cast}>
             <GameIllustration source={cover} style={styles.characters} />
          </Entrance>
-         <Entrance style={styles.brand} variant="pop" order={1}>
-            <GameIllustration source={logo} style={styles.logo} />
-         </Entrance>
+         <View ref={target} collapsable={false} style={[styles.brand, target && styles.hidden]}>
+            <Entrance style={styles.logo} variant="pop" order={1}>
+               <GameIllustration source={logo} style={styles.logo} />
+            </Entrance>
+         </View>
       </View>
    );
 }
@@ -140,5 +154,6 @@ const styles = StyleSheet.create({
    cast: { width: '100%', height: '83%', overflow: 'hidden' },
    characters: { height: '125%', maxWidth: '100%' },
    brand: { position: 'absolute', bottom: 0, width: '100%', height: '41%' },
+   hidden: { opacity: 0 },
    logo: { height: '100%', maxWidth: '100%' },
 });

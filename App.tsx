@@ -1,6 +1,13 @@
 import { useAssets } from 'expo-asset';
-import { hide, preventAutoHideAsync } from 'expo-splash-screen';
-import { useEffect, useState, type ReactElement } from 'react';
+import { hide, preventAutoHideAsync, setOptions } from 'expo-splash-screen';
+import {
+   useCallback,
+   useEffect,
+   useRef,
+   useState,
+   type ComponentRef,
+   type ReactElement,
+} from 'react';
 import { BackHandler, Platform, StatusBar, StyleSheet, View } from 'react-native';
 import {
    initialWindowMetrics,
@@ -39,6 +46,7 @@ import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
 import { statusBarStyle } from './src/theme/tokens';
 import { Action, Page } from './src/ui/components';
 import { GameBackdrop } from './src/ui/GameBackdrop';
+import { IntroLogoTarget } from './src/ui/GameIllustration';
 import { PresentationProvider, PresentationViewport } from './src/ui/Presentation';
 import { color } from './src/ui/theme';
 import { MotionPreference, useMotionPreference } from './src/ui/useReducedMotion';
@@ -47,6 +55,7 @@ const startupAssets = [cover, logo, city, portrait, pieces].filter(
    (source): source is number => typeof source === 'number'
 );
 const splashRetention = preventAutoHideAsync().then(Boolean, () => false);
+if (Platform.OS === 'android') setOptions({ duration: 0 });
 
 type ScreenProps = {
    state: GameState;
@@ -139,7 +148,7 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
 }
 
 /**
- * Coordinates startup and recovery of the saved game. Takes no input.
+ * Coordinates the native splash, the intro and the restored game. Takes no input.
  * @returns The game inside its safe area.
  */
 function GameStartup(): ReactElement {
@@ -148,6 +157,11 @@ function GameStartup(): ReactElement {
    const fontsPending = useThemeFontsPending();
    const [assets, assetError] = useAssets(startupAssets);
    const [layoutReady, setLayoutReady] = useState(false);
+   const [logoReady, setLogoReady] = useState(false);
+   const [splashHidden, setSplashHidden] = useState(false);
+   const [introDone, setIntroDone] = useState(false);
+   const target = useRef<ComponentRef<typeof View>>(null);
+   const finishIntro = useCallback(() => setIntroDone(true), []);
    const [useFallback, setUseFallback] = useState(false);
    const resourcesReady = !fontsPending && (assets !== undefined || assetError !== undefined);
    const startupReady = state !== null && (resourcesReady || useFallback);
@@ -167,24 +181,26 @@ function GameStartup(): ReactElement {
       (activity?.kind === 'absence' && activity.resume.kind !== 'reveal');
 
    useEffect(() => {
-      if (resourcesReady) return;
+      if (resourcesReady && logoReady) return;
       const timeout = setTimeout(() => setUseFallback(true), 2500);
       return () => clearTimeout(timeout);
-   }, [resourcesReady]);
+   }, [resourcesReady, logoReady]);
 
    useEffect(() => {
-      if (!layoutReady) return;
+      if (!layoutReady || (!logoReady && !useFallback) || splashHidden) return;
       let active = true;
       const frame = requestAnimationFrame(() => {
          void splashRetention.then((held) => {
-            if (active && held) hide();
+            if (!active) return;
+            if (held) hide();
+            setSplashHidden(true);
          });
       });
       return () => {
          active = false;
          cancelAnimationFrame(frame);
       };
-   }, [layoutReady]);
+   }, [layoutReady, logoReady, useFallback, splashHidden]);
 
    useEffect(() => {
       if (Platform.OS !== 'android') return;
@@ -208,65 +224,77 @@ function GameStartup(): ReactElement {
          <View style={styles.surface} onLayout={() => setLayoutReady(true)}>
             <GameBackdrop />
             <StatusBar barStyle={statusBarStyle} hidden />
-            <View style={styles.content}>
-               {storageError || assetError || invalidRound ? (
-                  <SafeAreaView edges={['top']} style={styles.noticeArea}>
-                     {storageError ? (
+            <IntroLogoTarget.Provider value={introDone ? null : target}>
+               <View
+                  style={styles.content}
+                  pointerEvents={introDone ? 'auto' : 'none'}
+                  aria-hidden={!introDone}
+               >
+                  {storageError || assetError || invalidRound ? (
+                     <SafeAreaView edges={['top']} style={styles.noticeArea}>
+                        {storageError ? (
+                           <ThemeText accessibilityRole="alert" style={styles.notice}>
+                              No se pudo guardar el último cambio. Vuelve a intentarlo antes de
+                              salir.
+                           </ThemeText>
+                        ) : null}
+                        {storageError ? (
+                           <Action label="Volver a guardar" onPress={() => void save()} />
+                        ) : null}
+                        {invalidRound ? (
+                           <ThemeText accessibilityRole="alert" style={styles.notice}>
+                              No se pudo recuperar la ronda. Se conservaron los ajustes y los puntos
+                              disponibles.
+                           </ThemeText>
+                        ) : null}
+                        {assetError ? (
+                           <ThemeText accessibilityRole="alert" style={styles.notice}>
+                              Algunas imágenes no están disponibles. Puedes seguir jugando.
+                           </ThemeText>
+                        ) : null}
+                     </SafeAreaView>
+                  ) : null}
+                  {readError ? (
+                     <Page>
                         <ThemeText accessibilityRole="alert" style={styles.notice}>
-                           No se pudo guardar el último cambio. Vuelve a intentarlo antes de
-                           salir.
+                           No se pudo leer la partida guardada. Tus datos siguen en el dispositivo.
                         </ThemeText>
-                     ) : null}
-                     {storageError ? (
-                        <Action label="Volver a guardar" onPress={() => void save()} />
-                     ) : null}
-                     {invalidRound ? (
-                        <ThemeText accessibilityRole="alert" style={styles.notice}>
-                           No se pudo recuperar la ronda. Se conservaron los ajustes y los puntos
-                           disponibles.
-                        </ThemeText>
-                     ) : null}
-                     {assetError ? (
-                        <ThemeText accessibilityRole="alert" style={styles.notice}>
-                           Algunas imágenes no están disponibles. Puedes seguir jugando.
-                        </ThemeText>
-                     ) : null}
-                  </SafeAreaView>
-               ) : null}
-               {readError ? (
-                  <Page>
-                     <ThemeText accessibilityRole="alert" style={styles.notice}>
-                        No se pudo leer la partida guardada. Tus datos siguen en el dispositivo.
-                     </ThemeText>
-                     <Action variant="primary" label="Reintentar" onPress={retry} />
-                  </Page>
-               ) : state && startupReady ? (
-                  <RemoteViewProvider state={state}>
-                     {state.match && state.suspendedAt !== null ? (
-                        <PausedRound
-                           match={state.match}
-                           at={state.suspendedAt}
-                           resume={resume}
-                           dispatch={dispatch}
-                        />
-                     ) : (
-                        <GameScreen state={state} dispatch={dispatch} save={save} />
-                     )}
-                  </RemoteViewProvider>
-               ) : (
-                  <LoadingScreen />
-               )}
-               {quitOpen ? (
-                  <QuitConfirmation
-                     bottom={phase === 'reveal'}
-                     onClose={() => setQuitOpen(false)}
-                     onConfirm={() => {
-                        setQuitOpen(false);
-                        dispatch({ type: 'quit' });
-                     }}
-                  />
-               ) : null}
-            </View>
+                        <Action variant="primary" label="Reintentar" onPress={retry} />
+                     </Page>
+                  ) : state && startupReady ? (
+                     <RemoteViewProvider state={state}>
+                        {state.match && state.suspendedAt !== null ? (
+                           <PausedRound
+                              match={state.match}
+                              at={state.suspendedAt}
+                              resume={resume}
+                              dispatch={dispatch}
+                           />
+                        ) : (
+                           <GameScreen state={state} dispatch={dispatch} save={save} />
+                        )}
+                     </RemoteViewProvider>
+                  ) : null}
+                  {quitOpen ? (
+                     <QuitConfirmation
+                        bottom={phase === 'reveal'}
+                        onClose={() => setQuitOpen(false)}
+                        onConfirm={() => {
+                           setQuitOpen(false);
+                           dispatch({ type: 'quit' });
+                        }}
+                     />
+                  ) : null}
+               </View>
+            </IntroLogoTarget.Provider>
+            {!introDone && (
+               <LoadingScreen
+                  target={target}
+                  ready={splashHidden && (startupReady || readError)}
+                  onLoad={() => setLogoReady(true)}
+                  onFinish={finishIntro}
+               />
+            )}
          </View>
       </PresentationViewport>
    );
