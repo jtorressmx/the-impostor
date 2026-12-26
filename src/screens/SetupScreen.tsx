@@ -1,5 +1,14 @@
 import { memo, useEffect, useState, type ReactElement } from 'react';
-import { BackHandler, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import {
+   Alert,
+   BackHandler,
+   PermissionsAndroid,
+   Platform,
+   Pressable,
+   StyleSheet,
+   useWindowDimensions,
+   View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { author, version } from '../../package.json';
@@ -34,6 +43,7 @@ import {
    BulbIcon,
    CheckIcon,
    ChevronDownIcon,
+   ClockIcon,
    EyeIcon,
    HelpIcon,
    MinusIcon,
@@ -211,6 +221,34 @@ function RulesPage({
    const duration = debateTimeLabel(setup.seconds ?? recommendedSeconds(setup.players.length));
    const rounds = roundOptions[setup.roundLimit].label;
 
+   /**
+    * Requests notification access only when the host enables Android background play.
+    * @param backgroundPlay Whether the host wants a persistent shortcut back into the round.
+    * @returns A promise that resolves after applying the preference or explaining a denial.
+    */
+   async function changeBackgroundPlay(backgroundPlay: boolean): Promise<void> {
+      if (backgroundPlay && Platform.OS === 'android' && Platform.Version >= 33) {
+         try {
+            const status = await PermissionsAndroid.request(
+               PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+            );
+            if (status !== PermissionsAndroid.RESULTS.GRANTED) {
+               Alert.alert(
+                  'Notificaciones desactivadas',
+                  'Permite las notificaciones de Impostor para usar el modo en segundo plano. La partida se seguirá guardando.'
+               );
+               return;
+            }
+         } catch {
+            Alert.alert(
+               'No se pudo solicitar el permiso',
+               'Puedes activarlo desde los ajustes de Android. La partida se seguirá guardando.'
+            );
+            return;
+         }
+      }
+      dispatch({ type: 'setup', patch: { backgroundPlay } });
+   }
    return (
       <Page>
          <View style={styles.subheader}>
@@ -240,6 +278,18 @@ function RulesPage({
                checked={setup.impostorGuess}
                onChange={(impostorGuess) => dispatch({ type: 'setup', patch: { impostorGuess } })}
             />
+            {Platform.OS === 'android' ? (
+               <>
+                  <View style={styles.optionDivider} />
+                  <ToggleRow
+                     icon={ClockIcon}
+                     title="Juego en segundo plano"
+                     description="Mantiene la partida activa y te permite volver desde una notificación. Al salir, el tiempo se pausa y el progreso se guarda siempre."
+                     checked={setup.backgroundPlay}
+                     onChange={changeBackgroundPlay}
+                  />
+               </>
+            ) : null}
          </View>
          <View style={[styles.surface, styles.settings]}>
             <ToggleRow

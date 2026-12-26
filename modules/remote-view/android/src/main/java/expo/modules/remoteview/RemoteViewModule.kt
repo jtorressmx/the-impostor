@@ -22,6 +22,11 @@ class RemoteViewModule : Module() {
       Constant("port") { VIEWER_PORT }
       Events("onDisconnected")
 
+      Function("setBackgroundPlay") { enabled: Boolean ->
+         val context = appContext.reactContext?.applicationContext ?: return@Function false
+         GameSessionService.setEnabled(context, enabled)
+      }
+
       AsyncFunction("start") { initial: String ->
          val context = appContext.reactContext?.applicationContext ?: return@AsyncFunction null
          start(context, initial)

@@ -9,7 +9,7 @@ import {
    type ReactElement,
    type ReactNode,
 } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { Alert, AppState, Platform, StyleSheet } from 'react-native';
 
 import type { GameState, Match } from '../game/types';
 import { ThemeText } from '../theme/fonts';
@@ -25,6 +25,7 @@ interface DisplayServer {
    start: (initial: string) => Promise<string | null>;
    publish: (frame: string) => void;
    stop: () => void;
+   setBackgroundPlay: (enabled: boolean) => boolean;
 }
 
 const server =
@@ -70,6 +71,22 @@ export function RemoteViewProvider({
       null
    );
    const owner = state.match;
+   const background = state.data.setup.backgroundPlay && !!owner && owner.phase.kind !== 'result';
+   const paused = state.suspendedAt !== null;
+   useEffect(() => {
+      if (!server) return;
+      if (!background) {
+         server.setBackgroundPlay(false);
+         return;
+      }
+      if (paused || AppState.currentState === 'background') return;
+      if (!server.setBackgroundPlay(true)) {
+         Alert.alert(
+            'Segundo plano no disponible',
+            'Comprueba las notificaciones de Impostor en Android. El guardado automático sigue activo.'
+         );
+      }
+   }, [background, paused]);
    const report = useCallback((info: DisplayDetail | null) => setDetail({ owner, info }), [owner]);
    const visible = detail?.owner === owner ? detail.info : null;
    useEffect(() => {

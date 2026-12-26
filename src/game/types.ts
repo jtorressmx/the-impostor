@@ -15,6 +15,7 @@ export type Setup = VotingRules & {
    roundLimit: number;
    impostorHint: boolean;
    impostorGuess: boolean;
+   backgroundPlay: boolean;
    voteSeconds: number;
    packageIds: string[];
 };
