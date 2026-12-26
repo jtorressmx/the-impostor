@@ -46,6 +46,7 @@ export type GameAction =
    | { type: 'start'; seed: number }
    | { type: 'create-package'; pack: Category }
    | { type: 'quit' }
+   | { type: 'select-packages'; packageIds: string[] }
    | { type: 'confirm-packages'; packageIds: string[]; seed: number }
    | { type: 'toggle-role' }
    | { type: 'see-role' }
@@ -66,6 +67,7 @@ type MatchAction = Extract<
    {
       type:
          | 'confirm-packages'
+         | 'select-packages'
          | 'toggle-role'
          | 'see-role'
          | 'next-role'
@@ -289,6 +291,15 @@ function play(state: GameState, action: MatchAction): GameState {
    const { phase, round } = match;
 
    switch (action.type) {
+      case 'select-packages': {
+         if (phase.kind !== 'packages') return state;
+         const packageIds = normalizePackageSelection(action.packageIds);
+         return {
+            ...state,
+            data: { ...state.data, setup: { ...state.data.setup, packageIds } },
+            match: { ...match, round: { ...round, packageIds } },
+         };
+      }
       case 'confirm-packages': {
          if (
             phase.kind !== 'packages' ||
@@ -314,6 +325,10 @@ function play(state: GameState, action: MatchAction): GameState {
          const dealt = dealRound(configuration, state.usedWords, round.number, action.seed);
          return {
             ...state,
+            data: {
+               ...state.data,
+               setup: { ...state.data.setup, packageIds: dealt.round.packageIds },
+            },
             usedWords: dealt.usedWords,
             match: {
                ...match,

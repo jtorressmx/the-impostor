@@ -23,7 +23,7 @@ import { PackageEditorScreen } from './PackageEditorScreen';
  * Selects the word packages available for future rounds.
  * @param props The saved selection and navigation actions.
  * @param props.data The current game configuration.
- * @param props.dispatch Receives the confirmed package selection.
+ * @param props.dispatch Saves each package selection.
  * @param props.onBack Returns to the setup screen.
  * @returns The package selection screen.
  */
@@ -36,7 +36,7 @@ export function PackageSelectionScreen({
    dispatch: (action: GameAction) => void;
    onBack: () => void;
 }): ReactElement {
-   const [selected, setSelected] = useState(data.setup.packageIds);
+   const selected = data.setup.packageIds;
    const [creating, setCreating] = useState(false);
    useEffect(() => {
       if (!creating) return;
@@ -54,7 +54,6 @@ export function PackageSelectionScreen({
             onBack={() => setCreating(false)}
             onSave={(pack) => {
                dispatch({ type: 'create-package', pack });
-               setSelected((current) => togglePackageSelection(current, pack.id));
                setCreating(false);
             }}
          />
@@ -63,14 +62,10 @@ export function PackageSelectionScreen({
       <Page
          footer={
             <Action
-               label="Guardar paquetes"
+               label="Listo"
                variant="primary"
                disabled={selected.length === 0}
-               onPress={() => {
-                  if (selected.length === 0) return;
-                  dispatch({ type: 'setup', patch: { packageIds: selected } });
-                  onBack();
-               }}
+               onPress={onBack}
             />
          }
       >
@@ -90,7 +85,7 @@ export function PackageSelectionScreen({
             catalog={packages}
             packageIds={packages.map(({ id }) => id)}
             selected={selected}
-            onChange={setSelected}
+            onChange={(packageIds) => dispatch({ type: 'setup', patch: { packageIds } })}
          />
       </Page>
    );
@@ -113,7 +108,7 @@ export function RoundPackagesScreen({
    packages: readonly Category[];
    dispatch: (action: GameAction) => void;
 }): ReactElement {
-   const [selected, setSelected] = useState(round.packageIds);
+   const selected = round.packageIds;
    return (
       <Page
          footer={
@@ -144,7 +139,7 @@ export function RoundPackagesScreen({
             catalog={packages}
             packageIds={packages.map(({ id }) => id)}
             selected={selected}
-            onChange={setSelected}
+            onChange={(packageIds) => dispatch({ type: 'select-packages', packageIds })}
          />
       </Page>
    );
