@@ -1,15 +1,7 @@
 import { memo, useId, type ReactElement, type ReactNode } from 'react';
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, {
-   Circle,
-   Defs,
-   LinearGradient,
-   Path,
-   RadialGradient,
-   Rect,
-   Stop,
-} from 'react-native-svg';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import city from '../assets/ciudad.png';
 import portrait from '../assets/ciudad_vertical.png';
@@ -148,38 +140,9 @@ export const GameBackdrop = memo(function GameBackdrop(): ReactElement {
             fadeDuration={0}
             style={styles.city}
          />
-         <StatusBarShade />
       </View>
    );
 });
-
-/**
- * Maintains contrast behind the status icons as artwork moves beneath them. Takes no input.
- * @returns A fixed fade across the top inset, or nothing when the inset is absent.
- */
-export function StatusBarShade(): ReactElement | null {
-   const { top } = useSafeAreaInsets();
-   const id = 'status-shade-' + useId().replace(/[^a-z0-9-]/gi, '');
-   if (top <= 0) return null;
-   const height = top + space.xl;
-   return (
-      <View pointerEvents="none" style={[styles.shade, { height }]} aria-hidden>
-         <Svg width="100%" height="100%" accessible={false}>
-            <Defs>
-               <LinearGradient id={id} x2="0%" y2="100%">
-                  <Stop
-                     offset={(top * 0.75) / height}
-                     stopColor={color.background}
-                     stopOpacity={0.78}
-                  />
-                  <Stop offset="100%" stopColor={color.background} stopOpacity={0} />
-               </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${id})`} />
-         </Svg>
-      </View>
-   );
-}
 
 /**
  * Tints the entire window and keeps only the screen content inside the safe area.
@@ -212,7 +175,6 @@ export function ScreenSurface({
 
 const styles = StyleSheet.create({
    city: { width: '100%', height: '100%' },
-   shade: { position: 'absolute', top: 0, left: 0, right: 0 },
    fill: { flex: 1 },
    clear: { backgroundColor: 'transparent' },
    shaded: { backgroundColor: color.shade },

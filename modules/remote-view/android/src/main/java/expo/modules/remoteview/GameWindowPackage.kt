@@ -33,7 +33,7 @@ private class GameWindow : ReactActivityLifecycleListener {
       val window = activity.window
       window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
       val listener = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
-         if (focused) hideNavigation(activity)
+         if (focused) hideSystemBars(activity)
       }
       focusListener = listener
       window.decorView.viewTreeObserver.addOnWindowFocusChangeListener(listener)
@@ -44,7 +44,7 @@ private class GameWindow : ReactActivityLifecycleListener {
     * @param activity The resumed game activity.
     * @return Unit.
     */
-   override fun onResume(activity: Activity) = hideNavigation(activity)
+   override fun onResume(activity: Activity) = hideSystemBars(activity)
 
    /**
     * Detaches the window observer.
@@ -62,10 +62,10 @@ private class GameWindow : ReactActivityLifecycleListener {
     * @param activity The visible game activity.
     * @return Unit.
     */
-   private fun hideNavigation(activity: Activity) {
+   private fun hideSystemBars(activity: Activity) {
       activity.window.insetsController?.apply {
          systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-         hide(WindowInsets.Type.navigationBars())
+         hide(WindowInsets.Type.systemBars())
       }
    }
 }

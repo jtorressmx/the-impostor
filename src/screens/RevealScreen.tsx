@@ -22,7 +22,7 @@ import type { Round, RoundPhase } from '../game/types';
 import { ThemeText as Text } from '../theme/fonts';
 import { curtain, screenMotion, size, typeSize } from '../theme/tokens';
 import { Action, layout } from '../ui/components';
-import { Starlight, StatusBarShade } from '../ui/GameBackdrop';
+import { Starlight } from '../ui/GameBackdrop';
 import { GameIllustration } from '../ui/GameIllustration';
 import { ArrowRightIcon, ChevronDownIcon } from '../ui/icons/UiIcons';
 import { GamePiece } from '../ui/GamePiece';
@@ -56,7 +56,6 @@ export function RevealScreen({ round, phase, dispatch }: Props): ReactElement {
             phase={phase}
             dispatch={dispatch}
          />
-         <StatusBarShade />
          <View style={[styles.bottomActions, { paddingBottom: insets.bottom + space.lg }]}>
             <Text face="sans600" style={styles.nextHint}>
                {dragging

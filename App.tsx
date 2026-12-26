@@ -36,7 +36,7 @@ import { AbsenceScreen, VoteScreen } from './src/screens/VotingScreens';
 import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
 import { statusBarStyle } from './src/theme/tokens';
 import { GameBackdrop } from './src/ui/GameBackdrop';
-import { PresentationProvider, PresentationViewport, usePresentation } from './src/ui/Presentation';
+import { PresentationProvider, PresentationViewport } from './src/ui/Presentation';
 import { color } from './src/ui/theme';
 import { MotionPreference, useMotionPreference } from './src/ui/useReducedMotion';
 
@@ -147,7 +147,6 @@ function GameStartup(): ReactElement {
    const phase = activity?.kind;
    const debateVote = activity?.kind === 'vote' && !activity.final;
    const rankingOpen = state?.rankingOpen;
-   const { rotated } = usePresentation();
    const landscapeAllowed =
       phase === 'vote' ||
       phase === 'word' ||
@@ -195,7 +194,7 @@ function GameStartup(): ReactElement {
       <PresentationViewport enabled={landscapeAllowed}>
          <View style={styles.surface} onLayout={() => setLayoutReady(true)}>
             <GameBackdrop />
-            <StatusBar barStyle={statusBarStyle} hidden={rotated && landscapeAllowed} />
+            <StatusBar barStyle={statusBarStyle} hidden />
             <View style={styles.content}>
                {storageError || assetError ? (
                   <SafeAreaView edges={['top']} style={styles.noticeArea}>

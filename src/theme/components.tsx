@@ -5,7 +5,7 @@ import Svg, { Defs, Ellipse, Path, Pattern, Rect } from 'react-native-svg';
 
 import { buttonColors, componentStyles as styles } from './componentStyles';
 import { ThemeText } from './fonts';
-import { color, size, space, statusBarStyle, typeSize } from './tokens';
+import { color, size, space, typeSize } from './tokens';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'light' | 'ghost';
 
@@ -247,11 +247,11 @@ export const sheetModalProps = {
    statusBarTranslucent: true,
    navigationBarTranslucent: true,
    /**
-    * Applies the game icon style to the new Android dialog window. Takes no input.
+    * Keeps Android dialogs in immersive mode. Takes no input.
     * @returns Nothing.
     */
    onShow(): void {
-      if (Platform.OS === 'android') StatusBar.setBarStyle(statusBarStyle);
+      if (Platform.OS === 'android') StatusBar.setHidden(true);
    },
 };
 
