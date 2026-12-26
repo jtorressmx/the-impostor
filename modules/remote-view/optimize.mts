@@ -11,6 +11,7 @@ const widths = {
    ciudad: 1600,
    impostor: 800,
    portada: 820,
+   turno: 820,
    civiles_ganan: 820,
    impostores_ganan: 820,
 };

@@ -41,7 +41,7 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
    }, [phase.pending]);
    if (phase.pending) {
       return (
-         <ResultCountdown label="Resultado de la votación">
+         <ResultCountdown label="Resultado de la votación" until={phase.revealUntil ?? 0}>
             <ExpulsionResult
                match={match}
                ids={phase.pending}
@@ -58,7 +58,7 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
             <View style={layout.fill}>
                <PresentationControls />
             </View>
-            <RoundOptions dispatch={dispatch} allowDirect={!voteOpen} />
+            <RoundOptions dispatch={dispatch} />
          </View>
          <View style={[styles.debateBody, rotated && styles.horizontalBody]}>
             <View style={[styles.timing, rotated && styles.horizontalTiming]}>
@@ -93,9 +93,9 @@ export function DebateScreen({ match, phase, dispatch }: Props): ReactElement {
                   />
                ) : (
                   <Action
-                     label="Votar por turnos"
+                     label="Votar"
                      variant="primary"
-                     onPress={() => dispatch({ type: 'start-poll', now: Date.now() })}
+                     onPress={() => dispatch({ type: 'open-vote', now: Date.now() })}
                   />
                )}
                <Action
@@ -130,7 +130,6 @@ function ExpulsionResult({
    const players = revealedPlayers(match, ids);
    const single = players.length === 1 ? players[0] : null;
    const impostor = single?.impostor ?? false;
-   const guessers = match.round.impostorGuess ? players.filter((player) => player.impostor) : [];
    return (
       <Page
          maxWidth={rotated ? 960 : 440}
@@ -172,23 +171,45 @@ function ExpulsionResult({
                </Panel>
             </>
          )}
-         {guessers.length > 0 ? (
-            <View style={styles.lastChance}>
-               <Eyebrow>Última oportunidad</Eyebrow>
-               <Text face="sans600">Si alguien acertó la palabra, indica quién fue.</Text>
-               {guessers.map(({ id, name }) => (
-                  <Action
-                     key={id}
-                     label={name + ' adivinó'}
-                     icon={BulbIcon}
-                     variant="dark"
-                     onPress={() => onResolve(id)}
-                  />
-               ))}
-            </View>
-         ) : null}
+         <LastGuess match={match} ids={ids} onResolve={onResolve} />
       </Page>
    );
+}
+
+/**
+ * Offers the expelled impostors their last chance to guess the word.
+ * @param props The revealed ballot and resolution callback.
+ * @param props.match The active round and its rules.
+ * @param props.ids The publicly expelled players.
+ * @param props.onResolve Receives the player who guessed correctly.
+ * @returns The eligible guess actions or nothing when unavailable.
+ */
+export function LastGuess({
+   match,
+   ids,
+   onResolve,
+}: {
+   match: Match;
+   ids: string[];
+   onResolve: (id: string) => void;
+}): ReactElement | null {
+   if (!match.round.impostorGuess) return null;
+   const guessers = revealedPlayers(match, ids).filter((player) => player.impostor);
+   return guessers.length > 0 ? (
+      <View style={styles.lastChance}>
+         <Eyebrow>Última oportunidad</Eyebrow>
+         <Text face="sans600">Si alguien acertó la palabra, indica quién fue.</Text>
+         {guessers.map(({ id, name }) => (
+            <Action
+               key={id}
+               label={name + ' adivinó'}
+               icon={BulbIcon}
+               variant="dark"
+               onPress={() => onResolve(id)}
+            />
+         ))}
+      </View>
+   ) : null;
 }
 
 const styles = StyleSheet.create({

@@ -1,11 +1,12 @@
 import { memo, useEffect, useState, type ReactElement, type ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { COUNTDOWN_SECONDS, POINTS } from '../game/rules';
+import { POINTS } from '../game/rules';
+import { pauseLabel } from '../game/session';
 import type { GameAction } from '../game/state';
-import type { Match, Player } from '../game/types';
+import type { Match, Player, WordReport } from '../game/types';
 import { revealedPlayers } from '../game/voting';
-import { useDisplayDetail } from '../remote/RemoteView';
+import { RemoteViewButton, useDisplayDetail } from '../remote/RemoteView';
 import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
 import {
@@ -18,7 +19,14 @@ import {
    ToggleRow,
 } from '../ui/components';
 import { ScreenSurface } from '../ui/GameBackdrop';
-import { ArrowLeftIcon, BulbIcon, CheckIcon, CloseIcon, SlidersIcon } from '../ui/icons/UiIcons';
+import {
+   ArrowLeftIcon,
+   ArrowRightIcon,
+   BulbIcon,
+   CheckIcon,
+   CloseIcon,
+   SlidersIcon,
+} from '../ui/icons/UiIcons';
 import { usePresentation } from '../ui/Presentation';
 import { Entrance, ScreenTransition } from '../ui/ScreenTransition';
 import { color, radius, space } from '../ui/theme';
@@ -82,6 +90,54 @@ export function QuitButton({
 }
 
 /**
+ * Holds the recovered round behind an explicit resume action.
+ * @param props The frozen game and its controls.
+ * @param props.match The saved round.
+ * @param props.at The instant at which play stopped.
+ * @param props.resume Restarts all clocks.
+ * @param props.dispatch Receives a confirmed exit.
+ * @returns A privacy-safe pause screen.
+ */
+export function PausedRound({
+   match,
+   at,
+   resume,
+   dispatch,
+}: {
+   match: Match;
+   at: number;
+   resume: () => void;
+   dispatch: (action: GameAction) => void;
+}): ReactElement {
+   return (
+      <Page
+         footer={
+            <Action
+               label="Reanudar partida"
+               icon={ArrowRightIcon}
+               variant="primary"
+               onPress={resume}
+            />
+         }
+      >
+         <View style={layout.spread}>
+            <QuitButton dispatch={dispatch} />
+            <RemoteViewButton />
+         </View>
+         <View style={styles.pause}>
+            <Text style={styles.timerMuted}>Ronda {match.round.number}</Text>
+            <Text accessibilityRole="header" face="sans800" style={styles.countName}>
+               Partida en pausa
+            </Text>
+            <Text face="sans600" style={styles.pauseDetail}>
+               {pauseLabel(match, at)}
+            </Text>
+         </View>
+      </Page>
+   );
+}
+
+/**
  * Pauses play to manage a player's absence.
  * @param props The host controls.
  * @param props.dispatch Receives the request to pause the active phase.
@@ -106,17 +162,14 @@ export function AbsenceButton({
  * Groups secondary actions without obscuring the current ballot or clock.
  * @param props The available round controls.
  * @param props.dispatch Receives the selected round action.
- * @param props.allowDirect Whether the host can open a shared ballot.
  * @param props.onReturn Returns to the debate from a cancellable ballot.
  * @returns The overflow button and its active sheet.
  */
 export function RoundOptions({
    dispatch,
-   allowDirect,
    onReturn,
 }: {
    dispatch: (action: GameAction) => void;
-   allowDirect?: boolean;
    onReturn?: () => void;
 }): ReactElement {
    const [sheet, setSheet] = useState<'options' | 'quit' | null>(null);
@@ -129,12 +182,6 @@ export function RoundOptions({
          />
          {sheet === 'options' ? (
             <Sheet title="Opciones de la ronda" onClose={() => setSheet(null)}>
-               {allowDirect ? (
-                  <Action
-                     label="Expulsión directa"
-                     onPress={() => dispatch({ type: 'pause-debate', now: Date.now() })}
-                  />
-               ) : null}
                {onReturn ? (
                   <Action
                      label="Volver al debate"
@@ -216,8 +263,12 @@ export function PlayerChoice({
    const largeGroup = players.length > 6;
    const columns = wideLandscape && largeGroup ? 4 : rotated || largeGroup ? 2 : 1;
    return (
-      <View style={styles.grid} accessibilityRole={multiple ? 'group' : 'radiogroup'}>
-         {players.map(({ id, name }, index) => {
+      <View
+         style={styles.grid}
+         accessibilityRole={multiple ? undefined : 'radiogroup'}
+         role={multiple && Platform.OS === 'web' ? 'group' : undefined}
+      >
+         {players.map(({ id, name }) => {
             const checked = multiple ? selected.includes(id) : id === selected;
             const disabled =
                multiple && !checked && limit !== undefined && selected.length >= limit;
@@ -230,7 +281,6 @@ export function PlayerChoice({
                   disabled={disabled}
                   multiple={multiple}
                   columns={columns}
-                  divider={index >= columns}
                   onSelect={onSelect}
                />
             );
@@ -248,7 +298,6 @@ export function PlayerChoice({
  * @param props.disabled Whether the selection limit blocks this choice.
  * @param props.multiple Whether the group accepts more than one choice.
  * @param props.columns The number of cells per row.
- * @param props.divider Whether to separate this row from the previous row.
  * @param props.onSelect Receives the candidate's ID when pressed.
  * @returns An accessible checkbox or radio button.
  */
@@ -259,41 +308,39 @@ const Candidate = memo(function Candidate({
    disabled,
    multiple,
    columns,
-   divider,
    onSelect,
 }: Player & {
    checked: boolean;
    disabled: boolean;
    multiple: boolean;
    columns: number;
-   divider: boolean;
    onSelect: (id: string) => void;
 }): ReactElement {
    return (
-      <Pressable
-         accessibilityRole={multiple ? 'checkbox' : 'radio'}
-         accessibilityLabel={name}
-         accessibilityState={{ checked, disabled }}
-         disabled={disabled}
-         aria-checked={checked}
-         onPress={() => onSelect(id)}
-         style={({ pressed }) => [
-            styles.choice,
-            columns > 1 && styles.column,
-            columns === 4 && styles.wideColumn,
-            divider && styles.divider,
-            checked && styles.checked,
-            disabled && styles.unavailable,
-            pressed && !disabled && layout.pressed,
-         ]}
-      >
-         <View style={[styles.mark, !multiple && styles.radio, checked && styles.markChecked]}>
-            {checked ? <CheckIcon color={color.onPrimaryAction} size={size.iconSmall} /> : null}
-         </View>
-         <Text face="sans600" numberOfLines={2} style={styles.name}>
-            {name}
-         </Text>
-      </Pressable>
+      <View style={[styles.cell, columns > 1 && styles.column, columns === 4 && styles.wideColumn]}>
+         <Pressable
+            accessibilityRole={multiple ? 'checkbox' : 'radio'}
+            accessibilityLabel={name}
+            accessibilityState={{ checked, disabled }}
+            disabled={disabled}
+            aria-checked={checked}
+            onPress={() => onSelect(id)}
+            style={({ pressed }) => [
+               styles.choice,
+               columns > 1 && styles.compactChoice,
+               checked && styles.checked,
+               disabled && styles.unavailable,
+               pressed && !disabled && layout.pressed,
+            ]}
+         >
+            <View style={[styles.mark, !multiple && styles.radio, checked && styles.markChecked]}>
+               {checked ? <CheckIcon color={color.onPrimaryAction} size={size.iconSmall} /> : null}
+            </View>
+            <Text face="sans600" numberOfLines={2} style={styles.name}>
+               {name}
+            </Text>
+         </Pressable>
+      </View>
    );
 });
 
@@ -302,21 +349,23 @@ const Candidate = memo(function Candidate({
  * @param props The report and active roster.
  * @param props.players The participants still playing.
  * @param props.canGuess Whether the rules allow announced guesses.
+ * @param props.phase The saved speaker and announcement selection.
  * @param props.dispatch Receives the confirmed speaker or a request to resume.
  * @returns The private speaker selection and confirmation.
  */
 export function WordScreen({
    players,
    canGuess,
+   phase,
    dispatch,
 }: {
    players: Player[];
    canGuess: boolean;
+   phase: WordReport;
    dispatch: (action: GameAction) => void;
 }): ReactElement {
    const { rotated } = usePresentation();
-   const [selected, setSelected] = useState<string | null>(null);
-   const [announced, setAnnounced] = useState(false);
+   const { selected, announced } = phase;
    const speaker = players.find(({ id }) => id === selected);
    return (
       <Page
@@ -327,7 +376,8 @@ export function WordScreen({
                variant="primary"
                disabled={!speaker}
                onPress={() => {
-                  if (speaker) dispatch({ type: 'confirm-word', id: speaker.id, announced });
+                  if (speaker)
+                     dispatch({ type: 'confirm-word', id: speaker.id, announced, now: Date.now() });
                }}
             />
          }
@@ -348,7 +398,7 @@ export function WordScreen({
                icon={BulbIcon}
                description="Solo cuenta si el impostor lo anunció antes de decir la palabra."
                checked={announced}
-               onChange={setAnnounced}
+               onChange={(value) => dispatch({ type: 'announce-guess', announced: value })}
             />
          ) : null}
          <Text style={layout.muted}>
@@ -356,7 +406,11 @@ export function WordScreen({
                ? `Si un impostor lo anunció antes de decirla, gana ${POINTS.impostorGuess} puntos. Si la dijo un civil, cada impostor gana ${POINTS.impostorEscape} puntos.`
                : `Si la dijo un impostor, cada civil gana ${POINTS.civilWin} punto. Si la dijo un civil, cada impostor gana ${POINTS.impostorEscape} puntos.`}
          </Text>
-         <PlayerChoice players={players} selected={selected} onSelect={setSelected} />
+         <PlayerChoice
+            players={players}
+            selected={selected}
+            onSelect={(id) => dispatch({ type: 'select-player', id })}
+         />
       </Page>
    );
 }
@@ -365,20 +419,22 @@ export function WordScreen({
  * Delays a result reveal with a three-second countdown.
  * @param props The result content and optional suspense text.
  * @param props.children The result shown when the countdown ends.
+ * @param props.until The saved reveal deadline.
  * @param props.label The optional result context.
  * @param props.name The optional suspense heading.
  * @returns The countdown or the result over the shared background.
  */
 export function ResultCountdown({
    children,
+   until,
    label = 'Resultado de la ronda',
    name = 'Revelando…',
 }: {
    children: ReactNode;
+   until: number;
    label?: string;
    name?: string;
 }): ReactElement {
-   const [until] = useState(() => Date.now() + COUNTDOWN_SECONDS * 1000);
    const seconds = useCountdown(until);
    useDisplayDetail({ kind: 'countdown', value: seconds > 0 ? until : 0 });
    return seconds > 0 ? (
@@ -489,6 +545,14 @@ const styles = StyleSheet.create({
    civil: { color: color.success },
    wordHeader: { paddingTop: space.inset },
    wordTitle: { flex: 1, fontSize: typeSize.section },
+   pause: {
+      flexGrow: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: space.md,
+      paddingVertical: space.xl,
+   },
+   pauseDetail: { color: color.accent, fontSize: typeSize.action, textAlign: 'center' },
    countdown: {
       flex: 1,
       alignItems: 'center',
@@ -507,12 +571,16 @@ const styles = StyleSheet.create({
    grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      overflow: 'hidden',
-      borderRadius: radius.control,
-      backgroundColor: color.glass,
+      marginHorizontal: -space.xxs,
+      rowGap: space.sm,
    },
+   cell: { width: '100%', paddingHorizontal: space.xxs },
    choice: {
-      width: '100%',
+      flexGrow: 1,
+      backgroundColor: color.glass,
+      borderRadius: radius.control,
+      borderWidth: 1,
+      borderColor: color.border,
       minHeight: size.primaryButton,
       flexDirection: 'row',
       alignItems: 'center',
@@ -520,9 +588,13 @@ const styles = StyleSheet.create({
       paddingHorizontal: space.md,
       paddingVertical: space.sm,
    },
-   column: { width: '50%', minHeight: size.button, paddingHorizontal: space.inset },
-   wideColumn: { width: '25%', minHeight: size.touch, paddingVertical: space.xs },
-   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: color.border },
+   column: { width: '50%' },
+   wideColumn: { width: '25%' },
+   compactChoice: {
+      minHeight: size.button,
+      paddingHorizontal: space.inset,
+      paddingVertical: space.xs,
+   },
    mark: {
       width: size.icon,
       height: size.icon,

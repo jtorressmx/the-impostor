@@ -9,6 +9,7 @@ export type PublicPlayer = {
       | 'ready'
       | 'waiting'
       | 'turn'
+      | 'safe'
       | 'impostor'
       | 'civil';
 };
@@ -20,10 +21,12 @@ export type PublicScreen = {
       | 'packages'
       | 'reveal'
       | 'absence'
+      | 'paused'
       | 'ready'
       | 'debate'
       | 'vote'
       | 'poll'
+      | 'podium'
       | 'countdown'
       | 'expulsion'
       | 'result';
@@ -35,5 +38,5 @@ export type PublicScreen = {
    settings: { label: string; value: string }[];
    packages: string[];
    until: number | null;
-   artwork: 'portada' | 'civiles_ganan' | 'impostores_ganan' | null;
+   artwork: 'portada' | 'turno' | 'civiles_ganan' | 'impostores_ganan' | null;
 };

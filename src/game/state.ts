@@ -19,6 +19,7 @@ import {
    scoreRound,
    seriesComplete,
    setupProblem,
+   votesFor,
 } from './rules';
 import { defaultGameData } from './storage';
 import type {
@@ -32,8 +33,9 @@ import type {
    RoundPhase,
    Setup,
    Vote,
+   VoteMode,
 } from './types';
-import { voteStatus, voteTotals } from './voting';
+import { closestSurvivors, PODIUM_STEP_MS, voteStatus, voteTotals } from './voting';
 
 export type GameAction =
    | { type: 'setup'; patch: Partial<Omit<Setup, 'players'>> }
@@ -47,12 +49,17 @@ export type GameAction =
    | { type: 'create-package'; pack: Category }
    | { type: 'quit' }
    | { type: 'select-packages'; packageIds: string[] }
+   | { type: 'select-player'; id: string }
+   | { type: 'announce-guess'; announced: boolean }
    | { type: 'confirm-packages'; packageIds: string[]; seed: number }
    | { type: 'toggle-role' }
    | { type: 'see-role' }
    | { type: 'next-role'; now: number }
    | { type: 'begin-debate'; now: number }
-   | { type: 'pause-debate' | 'resume-debate' | 'start-poll'; now: number }
+   | { type: 'open-vote' | 'resume-debate'; now: number }
+   | { type: 'set-vote-mode'; mode: VoteMode; now: number }
+   | { type: 'accept-turn'; id: string; now: number }
+   | { type: 'advance-podium'; visible: number; now: number }
    | { type: 'open-absence' | 'close-absence'; now: number }
    | { type: 'withdraw'; id: string }
    | { type: 'resolve-expulsion'; guesserId: string | null; now: number }
@@ -60,7 +67,7 @@ export type GameAction =
    | { type: 'select-suspect'; id: string; now: number }
    | { type: 'confirm-vote' | 'vote-timeout'; now: number; seed: number }
    | { type: 'open-word'; now: number }
-   | { type: 'confirm-word'; id: string; announced: boolean };
+   | { type: 'confirm-word'; id: string; announced: boolean; now: number };
 
 type MatchAction = Extract<
    GameAction,
@@ -68,12 +75,16 @@ type MatchAction = Extract<
       type:
          | 'confirm-packages'
          | 'select-packages'
+         | 'select-player'
+         | 'announce-guess'
          | 'toggle-role'
          | 'see-role'
          | 'next-role'
          | 'begin-debate'
-         | 'pause-debate'
-         | 'start-poll'
+         | 'open-vote'
+         | 'set-vote-mode'
+         | 'accept-turn'
+         | 'advance-podium'
          | 'resume-debate'
          | 'open-absence'
          | 'close-absence'
@@ -94,7 +105,14 @@ type MatchAction = Extract<
  * @returns The initial state before a round starts.
  */
 export function initialState(data: GameData): GameState {
-   return { data, match: null, rankingOpen: false, roundNumber: 0, usedWords: [] };
+   return {
+      data,
+      match: null,
+      suspendedAt: null,
+      rankingOpen: false,
+      roundNumber: 0,
+      usedWords: [],
+   };
 }
 
 /**
@@ -119,6 +137,7 @@ export function startRoundAction(): GameAction {
  * @param state The current session.
  * @param match The match and its current expulsions.
  * @param outcome The reason and winner.
+ * @param now The moment scoring was confirmed.
  * @param guesserId The player who guessed the word, when applicable.
  * @param endingVote The players expelled by the deciding vote, if applicable.
  * @returns The result phase and updated standings.
@@ -127,6 +146,7 @@ function finish(
    state: GameState,
    match: Match,
    outcome: Outcome,
+   now: number,
    guesserId: string | null = null,
    endingVote?: string[]
 ): GameState {
@@ -141,7 +161,14 @@ function finish(
          ...recordRound(state.data, participants, end),
          completedRounds: state.data.completedRounds + Number(state.data.setup.roundLimit > 0),
       },
-      match: { ...match, phase: { kind: 'result', end } },
+      match: {
+         ...match,
+         phase: {
+            kind: 'result',
+            end,
+            revealUntil: match.phase.kind === 'podium' ? now : now + COUNTDOWN_SECONDS * 1000,
+         },
+      },
    };
 }
 
@@ -150,10 +177,11 @@ function finish(
  * @param state The current session.
  * @param match The match and its current expulsions.
  * @param id The impostor who guessed the word.
+ * @param now The moment the guess was confirmed.
  * @returns The finished match with its credited guess.
  */
-function finishGuess(state: GameState, match: Match, id: string): GameState {
-   return finish(state, match, { winner: 'impostores', reason: 'adivinada' }, id);
+function finishGuess(state: GameState, match: Match, id: string, now: number): GameState {
+   return finish(state, match, { winner: 'impostores', reason: 'adivinada' }, now, id);
 }
 
 /**
@@ -193,15 +221,12 @@ function afterAbsence(match: Match, phase: Absence, now: number): RoundPhase {
       const { limit } = voteStatus(match, resume);
       const previous = { ...match, absent: match.absent.filter((id) => id !== removed) };
       const changedTurn = removed && voteStatus(previous, resume).voter?.id === removed;
+      const complete = ballots && ballots.length >= matchStatus(match).players.length;
       return {
          ...resume,
          ballots,
-         until:
-            resume.until === null
-               ? null
-               : changedTurn
-                 ? now + match.round.voteSeconds * 1000
-                 : resume.until + delay,
+         step: complete ? 'ballot' : changedTurn ? 'pass' : resume.step,
+         until: changedTurn || complete || resume.until === null ? null : resume.until + delay,
          selected: changedTurn
             ? []
             : resume.selected.filter((id) => id !== removed).slice(0, limit),
@@ -232,6 +257,7 @@ function settleVote(
    action: Extract<MatchAction, { type: 'confirm-vote' | 'vote-timeout' }>
 ): GameState {
    const { now, seed } = action;
+   if (phase.step !== 'ballot') return state;
    const expired = phase.until !== null && now >= phase.until;
    if (expired !== (action.type === 'vote-timeout')) return state;
    const { players, candidates, required, voter, limit } = voteStatus(match, phase);
@@ -242,20 +268,40 @@ function settleVote(
    )
       return state;
    let ids = choices;
-   let tally = match.tally;
    if (phase.ballots) {
       if (voter && !expired && !choices.length) return state;
       const ballots = voter ? [...phase.ballots, { voterId: voter.id, choices }] : phase.ballots;
       if (ballots.length < players.length) {
-         const until = match.round.voteSeconds ? now + match.round.voteSeconds * 1000 : null;
          return {
             ...state,
-            match: { ...match, phase: { ...phase, ballots, selected: [], until } },
+            match: {
+               ...match,
+               phase: { ...phase, ballots, selected: [], step: 'pass', until: null },
+            },
          };
       }
-      const top = mostVoted(voteTotals(ballots), required, seed);
+      const ranking = voteTotals(ballots);
+      const top = mostVoted(ranking, required, seed);
       ids = top.map(({ id }) => id);
-      tally = [...top, ...tally];
+      if (ids.length) {
+         const safe = closestSurvivors(players, ranking, ids);
+         return {
+            ...state,
+            match: {
+               ...match,
+               expelled: [...ids, ...match.expelled],
+               tally: [...top, ...match.tally],
+               phase: {
+                  kind: 'podium',
+                  safe,
+                  ids,
+                  visible: 1,
+                  until: now + PODIUM_STEP_MS,
+                  resume: phase.resume,
+               },
+            },
+         };
+      }
    } else if (!expired && choices.length !== required) return state;
    if (!ids.length) {
       return {
@@ -271,12 +317,16 @@ function settleVote(
          },
       };
    }
-   const updated = { ...match, expelled: [...ids, ...match.expelled], tally };
+   const updated = { ...match, expelled: [...ids, ...match.expelled] };
    const { outcome } = matchStatus(updated);
    if (phase.final && outcome?.winner !== 'civiles')
-      return finish(state, updated, { winner: 'impostores', reason: 'tiempo' }, null, ids);
-   if (outcome) return finish(state, updated, outcome, null, ids);
-   return { ...state, match: { ...updated, phase: { ...phase.resume, pending: ids } } };
+      return finish(state, updated, { winner: 'impostores', reason: 'tiempo' }, now, null, ids);
+   if (outcome) return finish(state, updated, outcome, now, null, ids);
+   const revealUntil = now + COUNTDOWN_SECONDS * 1000;
+   return {
+      ...state,
+      match: { ...updated, phase: { ...phase.resume, pending: ids, revealUntil } },
+   };
 }
 
 /**
@@ -300,6 +350,13 @@ function play(state: GameState, action: MatchAction): GameState {
             match: { ...match, round: { ...round, packageIds } },
          };
       }
+      case 'select-player':
+         if (phase.kind !== 'word' && phase.kind !== 'absence') return state;
+         if (!matchStatus(match).players.some(({ id }) => id === action.id)) return state;
+         return { ...state, match: { ...match, phase: { ...phase, selected: action.id } } };
+      case 'announce-guess':
+         if (phase.kind !== 'word' || !round.impostorGuess) return state;
+         return { ...state, match: { ...match, phase: { ...phase, announced: action.announced } } };
       case 'confirm-packages': {
          if (
             phase.kind !== 'packages' ||
@@ -391,7 +448,13 @@ function play(state: GameState, action: MatchAction): GameState {
             ...state,
             match: {
                ...match,
-               phase: { kind: 'absence', pausedAt: action.now, resume, removed: null },
+               phase: {
+                  kind: 'absence',
+                  pausedAt: action.now,
+                  resume,
+                  removed: null,
+                  selected: null,
+               },
             },
          };
       }
@@ -415,18 +478,18 @@ function play(state: GameState, action: MatchAction): GameState {
          if (phase.kind !== 'absence') return state;
          const { outcome } = matchStatus(match);
          return outcome
-            ? finish(state, match, outcome)
+            ? finish(state, match, outcome, action.now)
             : {
                  ...state,
                  match: { ...match, phase: afterAbsence(match, phase, action.now) },
               };
       }
-      case 'start-poll':
-      case 'pause-debate':
+      case 'open-vote':
       case 'vote': {
          if (phase.kind !== 'debate' || phase.pausedAt !== null) return state;
          const final = round.seconds > 0 && action.now >= deadline(round, phase);
          if (final !== (action.type === 'vote')) return state;
+         const choose = !final && round.turnVoting;
          return {
             ...state,
             match: {
@@ -434,31 +497,88 @@ function play(state: GameState, action: MatchAction): GameState {
                phase: {
                   kind: 'vote',
                   final,
-                  ballots: action.type === 'start-poll' ? [] : null,
+                  step: choose ? 'choose' : 'ballot',
+                  ballots: null,
                   selected: [],
-                  until: round.voteSeconds > 0 ? action.now + round.voteSeconds * 1000 : null,
+                  until:
+                     !choose && round.voteSeconds > 0
+                        ? action.now + round.voteSeconds * 1000
+                        : null,
                   resume: { ...phase, pausedAt: action.now },
                },
             },
          };
       }
+      case 'set-vote-mode': {
+         const byTurns = action.mode === 'turns';
+         if (phase.kind !== 'vote' || phase.step !== 'choose' || phase.final || !round.turnVoting)
+            return state;
+         return {
+            ...state,
+            match: {
+               ...match,
+               phase: {
+                  ...phase,
+                  step: byTurns ? 'pass' : 'ballot',
+                  ballots: byTurns ? [] : null,
+                  until:
+                     !byTurns && round.voteSeconds ? action.now + round.voteSeconds * 1000 : null,
+               },
+            },
+         };
+      }
+      case 'accept-turn': {
+         if (
+            phase.kind !== 'vote' ||
+            phase.step !== 'pass' ||
+            voteStatus(match, phase).voter?.id !== action.id
+         )
+            return state;
+         const until = round.voteSeconds ? action.now + round.voteSeconds * 1000 : null;
+         return { ...state, match: { ...match, phase: { ...phase, step: 'ballot', until } } };
+      }
+      case 'advance-podium': {
+         if (phase.kind !== 'podium' || phase.until === null || phase.visible !== action.visible)
+            return state;
+         const visible = phase.visible + 1;
+         const until =
+            visible < phase.ids.length + phase.safe.length ? action.now + PODIUM_STEP_MS : null;
+         return { ...state, match: { ...match, phase: { ...phase, visible, until } } };
+      }
       case 'resume-debate':
          if (phase.kind !== 'word' && (phase.kind !== 'vote' || phase.final)) return state;
          return { ...state, match: { ...match, phase: resumeDebate(phase.resume, action.now) } };
       case 'resolve-expulsion': {
-         if (phase.kind !== 'debate' || !phase.pending) return state;
+         if (phase.kind !== 'podium' && phase.kind !== 'debate') return state;
+         if (phase.kind === 'podium' && phase.until !== null) return state;
+         const ids = phase.kind === 'podium' ? phase.ids : phase.pending;
+         if (!ids) return state;
+         if (phase.kind === 'podium') {
+            const { outcome } = matchStatus(match);
+            if (outcome) return finish(state, match, outcome, action.now, null, ids);
+         }
          const { guesserId } = action;
          if (guesserId !== null) {
             return round.impostorGuess &&
-               phase.pending.includes(guesserId) &&
+               ids.includes(guesserId) &&
                round.impostorIds.includes(guesserId)
-               ? finishGuess(state, match, guesserId)
+               ? finishGuess(state, match, guesserId, action.now)
                : state;
          }
-         return { ...state, match: { ...match, phase: resumeDebate(phase, action.now) } };
+         return {
+            ...state,
+            match: {
+               ...match,
+               phase: resumeDebate(phase.kind === 'podium' ? phase.resume : phase, action.now),
+            },
+         };
       }
       case 'select-suspect': {
-         if (phase.kind !== 'vote' || (phase.until !== null && action.now >= phase.until))
+         if (
+            phase.kind !== 'vote' ||
+            phase.step !== 'ballot' ||
+            (phase.until !== null && action.now >= phase.until)
+         )
             return state;
          const { candidates, limit, voter } = voteStatus(match, phase);
          if ((phase.ballots && !voter) || !candidates.some(({ id }) => id === action.id))
@@ -489,6 +609,8 @@ function play(state: GameState, action: MatchAction): GameState {
                ...match,
                phase: {
                   kind: 'word',
+                  selected: null,
+                  announced: false,
                   resume: { ...phase, pausedAt: action.now },
                },
             },
@@ -500,13 +622,18 @@ function play(state: GameState, action: MatchAction): GameState {
          if (!players.some(({ id }) => id === action.id)) return state;
          const impostor = impostorIds.includes(action.id);
          if (impostor && action.announced) {
-            return finishGuess(state, match, action.id);
+            return finishGuess(state, match, action.id, action.now);
          }
-         return finish(state, match, {
-            winner: impostor ? 'civiles' : 'impostores',
-            reason: 'dicha',
-            speakerId: action.id,
-         });
+         return finish(
+            state,
+            match,
+            {
+               winner: impostor ? 'civiles' : 'impostores',
+               reason: 'dicha',
+               speakerId: action.id,
+            },
+            action.now
+         );
       }
    }
 }
@@ -519,7 +646,13 @@ function play(state: GameState, action: MatchAction): GameState {
  */
 function resumeDebate(debate: Debate, now: number): Debate {
    const pausedFor = Math.max(0, now - (debate.pausedAt ?? now));
-   return { ...debate, startedAt: debate.startedAt + pausedFor, pausedAt: null, pending: null };
+   return {
+      ...debate,
+      startedAt: debate.startedAt + pausedFor,
+      pausedAt: null,
+      pending: null,
+      revealUntil: undefined,
+   };
 }
 
 /**
@@ -529,6 +662,7 @@ function resumeDebate(debate: Debate, now: number): Debate {
  * @returns The next game session.
  */
 export function reduceGame(state: GameState, action: GameAction): GameState {
+   if (state.suspendedAt !== null && action.type !== 'quit') return state;
    const { data, match } = state;
    const { setup } = data;
    switch (action.type) {
@@ -569,6 +703,10 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
                setup: {
                   ...setup,
                   ...action.patch,
+                  votesPerPlayer: votesFor(
+                     setup.players.length,
+                     action.patch.votesPerPlayer ?? setup.votesPerPlayer
+                  ),
                   expulsionsPerVote: expulsionsFor(
                      setup.players.length,
                      action.patch.expulsionsPerVote ?? setup.expulsionsPerVote
@@ -638,6 +776,7 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
                   ...setup,
                   players,
                   expulsionsPerVote: expulsionsFor(players.length, setup.expulsionsPerVote),
+                  votesPerPlayer: votesFor(players.length, setup.votesPerPlayer),
                },
             },
          };
@@ -693,7 +832,7 @@ export function reduceGame(state: GameState, action: GameAction): GameState {
          if (seriesComplete(data) && (!match || match.phase.kind === 'result')) {
             return resetSeries(data);
          }
-         return { ...state, match: null, rankingOpen: false };
+         return { ...state, match: null, suspendedAt: null, rankingOpen: false };
       default:
          return play(state, action);
    }

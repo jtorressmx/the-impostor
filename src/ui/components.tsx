@@ -562,6 +562,7 @@ export function ConfirmationSheet({
  * @param props.icon The glyph for the setting.
  * @param props.title The visible and accessible label.
  * @param props.description Explains what the setting changes.
+ * @param props.showDescription Whether to display the hint under the label.
  * @param props.checked Whether the setting is enabled.
  * @param props.onChange Receives the next value.
  * @returns The pressable switch row.
@@ -570,12 +571,14 @@ export function ToggleRow({
    icon: Icon,
    title,
    description,
+   showDescription,
    checked,
    onChange,
 }: {
    icon: IconComponent;
    title: string;
    description: string;
+   showDescription?: boolean;
    checked: boolean;
    onChange: (value: boolean) => void;
 }): ReactElement {
@@ -590,9 +593,12 @@ export function ToggleRow({
          style={({ pressed }) => [layout.settingRow, pressed && layout.pressed]}
       >
          <Icon size={size.icon} color={color.muted} />
-         <Text face="sans600" style={layout.settingLabel}>
-            {title}
-         </Text>
+         <View style={layout.fill}>
+            <Text face="sans600" style={styles.switchLabel}>
+               {title}
+            </Text>
+            {showDescription ? <Text style={layout.muted}>{description}</Text> : null}
+         </View>
          <View style={[styles.track, checked && styles.trackActive]}>
             <View style={[styles.thumb, checked && styles.thumbActive]} />
          </View>
@@ -633,6 +639,7 @@ const hoverTransition = {
    opacity: 1,
 };
 const styles = StyleSheet.create({
+   switchLabel: { fontSize: typeSize.action },
    track: {
       width: size.switchWidth,
       height: size.switchHeight,

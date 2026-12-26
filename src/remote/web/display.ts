@@ -12,6 +12,7 @@ const labels: Record<PublicPlayer['status'], string> = {
    ready: 'Listo',
    waiting: 'En espera',
    turn: 'Tu turno',
+   safe: 'A salvo',
    impostor: 'Impostor',
    civil: 'Civil',
 };
@@ -64,12 +65,14 @@ function valid(data: unknown): data is Update {
          'ranking',
          'reveal',
          'absence',
+         'paused',
          'ready',
          'countdown',
          'expulsion',
          'debate',
          'vote',
          'poll',
+         'podium',
          'result',
       ].includes(v.phase) &&
       typeof v.round === 'string' &&
@@ -77,6 +80,7 @@ function valid(data: unknown): data is Update {
       typeof v.subtitle === 'string' &&
       (v.artwork === null ||
          v.artwork === 'portada' ||
+         v.artwork === 'turno' ||
          v.artwork === 'civiles_ganan' ||
          v.artwork === 'impostores_ganan') &&
       (v.until === null || typeof v.until === 'number') &&
@@ -148,8 +152,8 @@ function roster(view: PublicScreen): void {
    const players = element('players');
    const ranking = element('ranking');
    const poll = element('poll-heading');
-   poll.hidden = view.phase !== 'poll';
-   poll.textContent = view.players.length ? 'Más votados' : 'Esperando el primer voto';
+   poll.hidden = view.phase !== 'poll' || !view.players.length;
+   poll.textContent = 'Más votados';
    const table = view.phase === 'ranking';
    players.hidden = table || !view.players.length;
    const large = view.players.length > 8;
@@ -161,9 +165,35 @@ function roster(view: PublicScreen): void {
       tile.className = player.status;
       tile.append(line('strong', player.name));
       const label = labels[player.status];
-      if (label) tile.append(line('span', label));
+      if (label)
+         tile.append(
+            line(
+               'span',
+               view.phase === 'podium' && player.status !== 'safe' ? 'Expulsión · ' + label : label
+            )
+         );
       if (player.detail) tile.append(line('span', player.detail));
       players.append(tile);
+   }
+   if (view.phase === 'podium') {
+      const latest = players.lastElementChild;
+      if (latest && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+         latest.animate(
+            [
+               { opacity: 0, transform: 'translateY(24px)' },
+               { opacity: 1, transform: 'translateY(0)' },
+            ],
+            { duration: 400, easing: 'ease-out' }
+         );
+      }
+      while (players.childElementCount < 3) {
+         const tile = line('div', '?');
+         tile.className = 'unknown';
+         players.append(tile);
+      }
+      players.children[0].classList.add('left-step');
+      players.children[1].classList.add('right-step');
+      players.lastElementChild?.classList.add('center-step');
    }
    const rows = view.standings;
    ranking.hidden = !table && !rows.length;
@@ -333,6 +363,7 @@ async function start(): Promise<void> {
    const resources: Promise<unknown>[] = [
       'ciudad',
       'portada',
+      'turno',
       'impostor',
       'civiles_ganan',
       'impostores_ganan',

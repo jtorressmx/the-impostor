@@ -18,6 +18,7 @@ internal class ViewerAssets(private val context: Context) {
       "ciudad.webp" to "image/webp",
       "impostor.webp" to "image/webp",
       "portada.webp" to "image/webp",
+      "turno.webp" to "image/webp",
       "civiles_ganan.webp" to "image/webp",
       "impostores_ganan.webp" to "image/webp"
    )

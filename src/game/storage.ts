@@ -15,6 +15,7 @@ import {
    MAX_ROUNDS,
    MIN_PLAYERS,
    nameKey,
+   votesFor,
 } from './rules';
 import type { GameData, Player, Ranking, Setup, Stats } from './types';
 
@@ -32,6 +33,9 @@ function defaultSetup(): Setup {
       })),
       impostors: 1,
       expulsionsPerVote: 1,
+      turnVoting: true,
+      votesPerPlayer: 1,
+      liveTally: false,
       seconds: null,
       roundLimit: 5,
       impostorHint: false,
@@ -126,6 +130,9 @@ function readSetup(
    return {
       players: roster,
       expulsionsPerVote: expulsionsFor(roster.length, count(value.expulsionsPerVote)),
+      turnVoting: value.turnVoting !== false,
+      votesPerPlayer: votesFor(roster.length, count(value.votesPerPlayer)),
+      liveTally: value.liveTally === true,
       impostors: Math.min(5, Math.max(1, count(value.impostors))),
       seconds:
          typeof value.seconds === 'number' &&
@@ -277,7 +284,7 @@ function mergeLegacyRanking(
  * @param stored The serialized value or null if absent.
  * @returns The decoded data, or null for an absent or malformed value.
  */
-function decode(stored: string | null): unknown {
+export function decode(stored: string | null): unknown {
    if (stored === null) return null;
    try {
       return JSON.parse(stored);
@@ -288,15 +295,11 @@ function decode(stored: string | null): unknown {
 
 /**
  * Restores local data and consolidates standings from older versions.
- * @param snapshot The current serialized game data.
+ * @param current The decoded game data.
  * @param legacy The prototype values in setup, ranking and tables order, if available.
  * @returns The validated game settings and rankings.
  */
-export function restoreGameData(
-   snapshot: string | null,
-   legacy?: readonly (string | null)[]
-): GameData {
-   const current = decode(snapshot);
+export function restoreGameData(current: unknown, legacy?: readonly (string | null)[]): GameData {
    const saved = isRecord(current)
       ? current
       : {

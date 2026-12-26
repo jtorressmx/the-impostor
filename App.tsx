@@ -27,14 +27,17 @@ import { ResultScreen } from './src/screens/ResultScreen';
 import { RevealScreen } from './src/screens/RevealScreen';
 import {
    DebateCountdown,
+   PausedRound,
    QuitConfirmation,
    ResultCountdown,
    WordScreen,
 } from './src/screens/RoundControls';
 import { SetupScreen } from './src/screens/SetupScreen';
 import { AbsenceScreen, VoteScreen } from './src/screens/VotingScreens';
+import { VotePodiumScreen } from './src/screens/VotePodiumScreen';
 import { ThemeFonts, ThemeText, useThemeFontsPending } from './src/theme/fonts';
 import { statusBarStyle } from './src/theme/tokens';
+import { Action, Page } from './src/ui/components';
 import { GameBackdrop } from './src/ui/GameBackdrop';
 import { PresentationProvider, PresentationViewport } from './src/ui/Presentation';
 import { color } from './src/ui/theme';
@@ -110,6 +113,7 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
       case 'word':
          return (
             <WordScreen
+               phase={phase}
                players={matchStatus(match).players}
                canGuess={match.round.impostorGuess}
                dispatch={dispatch}
@@ -117,6 +121,8 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
          );
       case 'vote':
          return <VoteScreen match={match} phase={phase} dispatch={dispatch} />;
+      case 'podium':
+         return <VotePodiumScreen match={match} phase={phase} dispatch={dispatch} />;
       case 'result': {
          const result = (
             <ResultScreen data={data} match={match} end={phase.end} dispatch={dispatch} />
@@ -124,18 +130,21 @@ function GameScreen({ state, dispatch, save }: ScreenProps): ReactElement {
          return phase.end.reason === 'adivinada' ? (
             result
          ) : (
-            <ResultCountdown key={round.number}>{result}</ResultCountdown>
+            <ResultCountdown key={round.number} until={phase.revealUntil}>
+               {result}
+            </ResultCountdown>
          );
       }
    }
 }
 
 /**
- * Keeps the native splash visible until data, fonts, artwork and layout are ready. Takes no input.
+ * Coordinates startup and recovery of the saved game. Takes no input.
  * @returns The game inside its safe area.
  */
 function GameStartup(): ReactElement {
-   const { state, dispatch, save, storageError } = useGame();
+   const { state, dispatch, save, storageError, resume, readError, retry, invalidRound } =
+      useGame();
    const fontsPending = useThemeFontsPending();
    const [assets, assetError] = useAssets(startupAssets);
    const [layoutReady, setLayoutReady] = useState(false);
@@ -147,8 +156,10 @@ function GameStartup(): ReactElement {
    const phase = activity?.kind;
    const debateVote = activity?.kind === 'vote' && !activity.final;
    const rankingOpen = state?.rankingOpen;
+   const suspended = state?.suspendedAt != null;
    const landscapeAllowed =
       phase === 'vote' ||
+      phase === 'podium' ||
       phase === 'word' ||
       phase === 'debate' ||
       phase === 'result' ||
@@ -178,6 +189,8 @@ function GameStartup(): ReactElement {
    useEffect(() => {
       if (Platform.OS !== 'android') return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+         if (suspended) return false;
+         if (phase === 'podium') return true;
          if (rankingOpen) dispatch({ type: 'ranking', open: false });
          else if (phase === 'absence') dispatch({ type: 'close-absence', now: Date.now() });
          else if (phase === 'word') dispatch({ type: 'resume-debate', now: Date.now() });
@@ -188,7 +201,7 @@ function GameStartup(): ReactElement {
          return true;
       });
       return () => subscription.remove();
-   }, [debateVote, dispatch, phase, rankingOpen]);
+   }, [debateVote, dispatch, phase, rankingOpen, suspended]);
 
    return (
       <PresentationViewport enabled={landscapeAllowed}>
@@ -196,11 +209,21 @@ function GameStartup(): ReactElement {
             <GameBackdrop />
             <StatusBar barStyle={statusBarStyle} hidden />
             <View style={styles.content}>
-               {storageError || assetError ? (
+               {storageError || assetError || invalidRound ? (
                   <SafeAreaView edges={['top']} style={styles.noticeArea}>
                      {storageError ? (
                         <ThemeText accessibilityRole="alert" style={styles.notice}>
-                           El guardado local no está disponible. Puedes seguir jugando.
+                           No se pudo guardar el último cambio. Vuelve a intentarlo antes de
+                           salir.
+                        </ThemeText>
+                     ) : null}
+                     {storageError ? (
+                        <Action label="Volver a guardar" onPress={() => void save()} />
+                     ) : null}
+                     {invalidRound ? (
+                        <ThemeText accessibilityRole="alert" style={styles.notice}>
+                           No se pudo recuperar la ronda. Se conservaron los ajustes y los puntos
+                           disponibles.
                         </ThemeText>
                      ) : null}
                      {assetError ? (
@@ -210,9 +233,25 @@ function GameStartup(): ReactElement {
                      ) : null}
                   </SafeAreaView>
                ) : null}
-               {state && startupReady ? (
+               {readError ? (
+                  <Page>
+                     <ThemeText accessibilityRole="alert" style={styles.notice}>
+                        No se pudo leer la partida guardada. Tus datos siguen en el dispositivo.
+                     </ThemeText>
+                     <Action variant="primary" label="Reintentar" onPress={retry} />
+                  </Page>
+               ) : state && startupReady ? (
                   <RemoteViewProvider state={state}>
-                     <GameScreen state={state} dispatch={dispatch} save={save} />
+                     {state.match && state.suspendedAt !== null ? (
+                        <PausedRound
+                           match={state.match}
+                           at={state.suspendedAt}
+                           resume={resume}
+                           dispatch={dispatch}
+                        />
+                     ) : (
+                        <GameScreen state={state} dispatch={dispatch} save={save} />
+                     )}
                   </RemoteViewProvider>
                ) : (
                   <LoadingScreen />

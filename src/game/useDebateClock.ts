@@ -41,7 +41,7 @@ export function useDebateClock(round: Round, debate: Debate) {
    }, [pausedAt, timeUp]);
 
    useEffect(() => {
-      if (!timeUp) return;
+      if (!timeUp || debate.overtime) return;
       let active = true;
 
       /**
@@ -62,7 +62,7 @@ export function useDebateClock(round: Round, debate: Debate) {
       return () => {
          active = false;
       };
-   }, [endsAt, player, timeUp]);
+   }, [debate.overtime, endsAt, player, timeUp]);
 
    return {
       seconds: limited

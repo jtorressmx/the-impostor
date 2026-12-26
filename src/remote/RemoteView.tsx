@@ -14,8 +14,9 @@ import { Platform, StyleSheet } from 'react-native';
 import type { GameState, Match } from '../game/types';
 import { ThemeText } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
-import { Action, layout, Sheet } from '../ui/components';
-import { color, space } from '../ui/theme';
+import { Action, IconAction, layout, Sheet } from '../ui/components';
+import { EyeIcon } from '../ui/icons/UiIcons';
+import { color } from '../ui/theme';
 import { publicScreen, type DisplayDetail } from './publicScreen';
 
 interface DisplayServer {
@@ -134,20 +135,24 @@ export function RemoteViewProvider({
 }
 
 /**
- * Shows the optional display controls in supported Android builds. Takes no input.
+ * Shows the optional display controls in supported Android builds.
+ * @param props The shortcut appearance.
+ * @param props.large Whether to match the wide menu shortcuts.
  * @returns The home action and connection sheet, or nothing without native support.
  */
-export function RemoteViewButton(): ReactElement | null {
+export function RemoteViewButton({ large }: { large?: boolean }): ReactElement | null {
    const session = useContext(SessionContext);
    const [open, setOpen] = useState(false);
    if (!server || !session) return null;
    const { url, error, busy, toggle } = session;
    return (
       <>
-         <Action
-            label={url ? 'En vivo' : 'Vista remota'}
-            selected={!!url}
-            style={styles.control}
+         <IconAction
+            label={url ? 'Vista remota en vivo' : 'Vista remota'}
+            icon={EyeIcon}
+            ink={url ? color.success : color.text}
+            framed
+            large={large}
             onPress={() => setOpen(true)}
          />
          {open ? (
@@ -163,8 +168,8 @@ export function RemoteViewButton(): ReactElement | null {
                         {url}
                      </ThemeText>
                      <ThemeText style={layout.muted}>
-                        Cualquiera en esa red con la dirección puede ver nombres y votaciones.
-                        Mantén la app abierta mientras juegan.
+                        Cualquiera en esa red con la dirección puede ver nombres y votaciones. Al
+                        salir de la app, la partida queda en pausa.
                      </ThemeText>
                   </>
                ) : null}
@@ -188,11 +193,5 @@ export function RemoteViewButton(): ReactElement | null {
 }
 
 const styles = StyleSheet.create({
-   control: {
-      minHeight: size.touch,
-      paddingHorizontal: space.inset,
-      paddingVertical: space.xs,
-      backgroundColor: color.glass,
-   },
    address: { fontSize: typeSize.action, color: color.accent, lineHeight: size.chip },
 });

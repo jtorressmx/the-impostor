@@ -8,8 +8,9 @@ import {
    seriesComplete,
    standings,
 } from '../game/rules';
+import { pauseLabel } from '../game/session';
 import type { GameState, Match, Player } from '../game/types';
-import { revealedPlayers, voteLabel, voteStatus, voteTotals } from '../game/voting';
+import { podiumRows, revealedPlayers, voteLabel, voteStatus, voteTotals } from '../game/voting';
 import type { PublicPlayer, PublicScreen } from './web/types';
 
 export type DisplayDetail =
@@ -114,6 +115,14 @@ export function publicScreen(state: GameState, detail: DisplayDetail | null): Pu
       until: null,
       artwork: null,
    };
+   if (match && state.suspendedAt !== null) {
+      return {
+         ...view,
+         phase: 'paused',
+         title: 'Partida en pausa',
+         subtitle: pauseLabel(match, state.suspendedAt),
+      };
+   }
    if (!match || rankingOpen || match.phase.kind === 'packages') {
       view.artwork = 'portada';
       if (rankingOpen || seriesComplete(data)) {
@@ -136,6 +145,13 @@ export function publicScreen(state: GameState, detail: DisplayDetail | null): Pu
          { label: 'Jugadores', value: String(players.length) },
          { label: 'Impostores', value: String(count) },
          { label: 'Expulsiones', value: String(config.expulsionsPerVote) },
+         { label: 'Por turnos', value: config.turnVoting ? 'Sí' : 'No' },
+         ...(config.turnVoting
+            ? [
+                 { label: 'Votos por persona', value: String(config.votesPerPlayer) },
+                 { label: 'Conteo en vivo', value: config.liveTally ? 'Sí' : 'No' },
+              ]
+            : []),
          {
             label: 'Debate',
             value: formatTime(config.seconds ?? recommendedSeconds(players.length)),
@@ -159,6 +175,26 @@ export function publicScreen(state: GameState, detail: DisplayDetail | null): Pu
       return view;
    }
    const { phase, round, expelled } = match;
+   if (phase.kind === 'podium') {
+      const rows = podiumRows(match, phase);
+      const current = rows[rows.length - 1];
+      view.phase = 'podium';
+      view.title = current.name + (current.impostor === null ? ' se salva' : ' queda fuera');
+      view.subtitle =
+         'Recuento de votos · ' + phase.visible + ' de ' + (phase.safe.length + phase.ids.length);
+      view.players = rows.map((row) => ({
+         name: row.name,
+         detail: row.votes,
+         status: row.impostor === null ? 'safe' : row.impostor ? 'impostor' : 'civil',
+      }));
+      return view;
+   }
+   if (phase.kind === 'vote' && phase.step === 'choose') {
+      view.phase = 'vote';
+      view.title = '¿Cómo van a votar?';
+      view.subtitle = 'Por turnos o expulsión directa';
+      return view;
+   }
    if (phase.kind === 'word') {
       view.phase = 'debate';
       view.title = 'Debate en pausa';
@@ -229,9 +265,12 @@ export function publicScreen(state: GameState, detail: DisplayDetail | null): Pu
    }
    if (phase.kind === 'vote' && phase.ballots) {
       const { voter } = voteStatus(match, phase);
-      const ranking = voteTotals(phase.ballots);
+      const ranking = round.liveTally ? voteTotals(phase.ballots) : [];
       view.phase = 'poll';
-      view.title = voter ? 'Turno de ' + voter.name : 'Votación completa';
+      if (phase.step === 'pass') view.artwork = 'turno';
+      view.title = voter
+         ? (phase.step === 'pass' ? 'Pasa el celular a ' : 'Turno de ') + voter.name
+         : 'Votación completa';
       view.subtitle = `${phase.ballots.length} de ${players.length} turnos completados · ${required === 1 ? 'Sale 1' : 'Salen hasta ' + required}`;
       view.players = ranking.slice(0, Math.max(5, required)).flatMap((count) => {
          const player = players.find(({ id }) => id === count.id);
@@ -243,7 +282,7 @@ export function publicScreen(state: GameState, detail: DisplayDetail | null): Pu
    view.players = ballot(match);
    if (phase.kind === 'vote') {
       view.phase = 'vote';
-      view.title = phase.final ? 'Votación final' : 'Votación';
+      view.title = phase.final ? 'Votación final' : 'Expulsión directa';
       view.subtitle = `Selección · ${view.players.filter((player) => player.status === 'selected').length} de ${required}`;
       view.until = phase.until;
       return view;

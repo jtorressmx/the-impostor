@@ -1,20 +1,90 @@
 import { useCallback, useEffect, useState, type ReactElement } from 'react';
-import { BackHandler, Platform, StyleSheet, View } from 'react-native';
+import { BackHandler, Platform, Pressable, StyleSheet, View } from 'react-native';
 
+import handoff from '../assets/turno.png';
 import { matchStatus } from '../game/rules';
 import type { GameAction } from '../game/state';
-import type { Absence, Match, Vote } from '../game/types';
+import type { Absence, Match, Vote, VoteMode } from '../game/types';
 import { voteStatus } from '../game/voting';
 import { ThemeText as Text } from '../theme/fonts';
 import { size, typeSize } from '../theme/tokens';
-import { Action, ConfirmationSheet, layout, Page, Panel } from '../ui/components';
-import { ArrowLeftIcon } from '../ui/icons/UiIcons';
+import { Action, ConfirmationSheet, IconAction, layout, Page, Panel } from '../ui/components';
+import { GameIllustration } from '../ui/GameIllustration';
+import { ArrowLeftIcon, ArrowRightIcon } from '../ui/icons/UiIcons';
 import { usePresentation } from '../ui/Presentation';
-import { space } from '../ui/theme';
+import { Entrance } from '../ui/ScreenTransition';
+import { color, radius, space } from '../ui/theme';
 import { PlayerChoice, RevealedRoles, RoundOptions } from './RoundControls';
 import { VoteTimer } from './VoteTimer';
 
 type Props = { match: Match; dispatch: (action: GameAction) => void };
+
+/**
+ * Offers the enabled voting methods before starting a ballot clock.
+ * @param props The round and available actions.
+ * @param props.dispatch Receives the selected method or a return to debate.
+ * @param props.limit The number of choices per voter.
+ * @param props.required The number of players leaving by direct expulsion.
+ * @returns A choice between an individual vote and a group decision.
+ */
+function VoteModeSelector({
+   dispatch,
+   limit,
+   required,
+}: Pick<Props, 'dispatch'> & { limit: number; required: number }): ReactElement {
+   const choices: { mode: VoteMode; title: string; detail: string }[] = [
+      {
+         mode: 'turns',
+         title: 'Por turnos',
+         detail:
+            limit === 1
+               ? 'Pasen el celular. Cada persona vota por un sospechoso.'
+               : `Pasen el celular. Cada persona elige hasta ${limit} sospechosos.`,
+      },
+      {
+         mode: 'direct',
+         title: 'Expulsión directa',
+         detail:
+            required === 1
+               ? 'Decidan en grupo a quién expulsar.'
+               : `Decidan en grupo a qué ${required} personas expulsar.`,
+      },
+   ];
+   return (
+      <Page>
+         <View style={layout.row}>
+            <IconAction
+               icon={ArrowLeftIcon}
+               label="Volver al debate"
+               onPress={() => dispatch({ type: 'resume-debate', now: Date.now() })}
+            />
+         </View>
+         <View style={styles.center}>
+            <Text accessibilityRole="header" face="sans800" style={styles.voteTitle}>
+               ¿Cómo van a votar?
+            </Text>
+            {choices.map(({ mode, title, detail }) => (
+               <Pressable
+                  key={mode}
+                  accessibilityRole="button"
+                  accessibilityLabel={title}
+                  accessibilityHint={detail}
+                  onPress={() => dispatch({ type: 'set-vote-mode', mode, now: Date.now() })}
+                  style={({ pressed }) => [layout.row, styles.mode, pressed && layout.pressed]}
+               >
+                  <View style={[layout.fill, styles.description]}>
+                     <Text face="sans700" style={styles.modeLabel}>
+                        {title}
+                     </Text>
+                     <Text style={layout.muted}>{detail}</Text>
+                  </View>
+                  <ArrowRightIcon size={size.icon} color={color.accent} />
+               </Pressable>
+            ))}
+         </View>
+      </Page>
+   );
+}
 
 /**
  * Collects individual or shared votes during the debate and final vote.
@@ -28,7 +98,7 @@ export function VoteScreen({ match, phase, dispatch }: Props & { phase: Vote }):
    const { rotated, wideLandscape } = usePresentation();
    const { players, required, candidates, voter, limit } = voteStatus(match, phase);
    const { selected, final, until, ballots } = phase;
-   const [cancelOpen, setCancelOpen] = useState(false);
+   const [pending, setPending] = useState<Vote | null>(null);
    /**
     * Toggles a suspect on the current ballot.
     * @param id The selected player's identifier.
@@ -52,14 +122,14 @@ export function VoteScreen({ match, phase, dispatch }: Props & { phase: Vote }):
          required === 1 ? `Expulsar a ${chosen.name}` : `Expulsar a los ${required} seleccionados`;
    }
    /**
-    * Resumes the debate or prompts before discarding votes. Takes no input.
+    * Protects submitted votes and the current choice when returning to debate.
     * @returns True to consume the Android back action.
     */
    const returnToDebate = useCallback(() => {
-      if (ballots?.length) setCancelOpen(true);
+      if (phase.ballots?.length || phase.selected.length) setPending(phase);
       else dispatch({ type: 'resume-debate', now: Date.now() });
       return true;
-   }, [ballots, dispatch, setCancelOpen]);
+   }, [dispatch, phase, setPending]);
    useEffect(() => {
       if (Platform.OS !== 'android' || final) return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', returnToDebate);
@@ -73,12 +143,87 @@ export function VoteScreen({ match, phase, dispatch }: Props & { phase: Vote }):
    function submit(type: 'confirm-vote' | 'vote-timeout'): void {
       dispatch({ type, now: Date.now(), seed: Math.floor(Math.random() * 2 ** 32) });
    }
+   const confirmation =
+      pending === phase ? (
+         <ConfirmationSheet
+            title="¿Volver al debate?"
+            description={
+               ballots?.length
+                  ? 'Se perderán los votos de esta votación.'
+                  : 'Se borrará la selección actual.'
+            }
+            confirmLabel="Descartar votos"
+            onClose={() => setPending(null)}
+            onConfirm={() => dispatch({ type: 'resume-debate', now: Date.now() })}
+         />
+      ) : null;
+   if (phase.step === 'choose')
+      return (
+         <VoteModeSelector
+            dispatch={dispatch}
+            required={required}
+            limit={Math.min(match.round.votesPerPlayer, players.length - 1)}
+         />
+      );
+   if (phase.step === 'pass' && voter && ballots) {
+      return (
+         <Page
+            key={'pass-' + voter.id}
+            maxWidth={rotated ? size.content : size.sheet}
+            footer={
+               <Action
+                  label="Ya tengo el celular"
+                  variant="primary"
+                  icon={ArrowRightIcon}
+                  trailing
+                  onPress={() => dispatch({ type: 'accept-turn', id: voter.id, now: Date.now() })}
+               />
+            }
+         >
+            <View style={layout.spread}>
+               <Text face="sans600" style={layout.muted}>
+                  Turno {ballots.length + 1} de {players.length}
+               </Text>
+               <RoundOptions dispatch={dispatch} onReturn={returnToDebate} />
+            </View>
+            <View style={[styles.center, rotated && layout.row]}>
+               <GameIllustration
+                  source={handoff}
+                  style={rotated ? styles.landscapeArt : styles.art}
+               />
+               <View style={[styles.handoff, rotated && layout.fill]}>
+                  <Text face="sans600" style={styles.instruction}>
+                     Pasa el celular a
+                  </Text>
+                  <Entrance variant="pop">
+                     <Text
+                        accessibilityRole="header"
+                        accessibilityLiveRegion="polite"
+                        face="sans800"
+                        style={styles.voter}
+                     >
+                        {voter.name}
+                     </Text>
+                  </Entrance>
+                  <Text style={[layout.muted, styles.hint]}>
+                     {match.round.voteSeconds
+                        ? 'El tiempo empieza cuando confirmes.'
+                        : 'Confirma cuando estés listo para votar.'}
+                  </Text>
+               </View>
+            </View>
+            {confirmation}
+         </Page>
+      );
+   }
    const prompt = (
       <View style={[layout.spread, wideLandscape && layout.fill]}>
          <Text face="sans600" style={layout.fill}>
             {ballots
                ? voter
-                  ? 'Elige a una o dos personas'
+                  ? limit === 1
+                     ? 'Elige a una persona'
+                     : `Elige hasta ${limit} personas`
                   : 'Todos han votado'
                : required === 1
                  ? 'Elijan a un sospechoso'
@@ -93,7 +238,7 @@ export function VoteScreen({ match, phase, dispatch }: Props & { phase: Vote }):
    );
    return (
       <Page
-         key={voter?.id}
+         key={ballots?.length ?? 0}
          maxWidth={rotated ? size.content : size.sheet}
          footer={
             <Action
@@ -122,7 +267,7 @@ export function VoteScreen({ match, phase, dispatch }: Props & { phase: Vote }):
                      ? (voter?.name ?? 'Votación completa')
                      : final
                        ? 'Votación final'
-                       : 'Expulsión directa'}
+                       : 'Votación'}
                </Text>
             </View>
             {wideLandscape && prompt}
@@ -137,15 +282,7 @@ export function VoteScreen({ match, phase, dispatch }: Props & { phase: Vote }):
                onSelect={selectSuspect}
             />
          ) : null}
-         {cancelOpen ? (
-            <ConfirmationSheet
-               title="¿Volver al debate?"
-               description="Se perderán los votos de esta votación."
-               confirmLabel="Descartar votos"
-               onClose={() => setCancelOpen(false)}
-               onConfirm={() => dispatch({ type: 'resume-debate', now: Date.now() })}
-            />
-         ) : null}
+         {confirmation}
       </Page>
    );
 }
@@ -165,7 +302,7 @@ export function AbsenceScreen({
 }: Props & { phase: Absence }): ReactElement {
    const { rotated } = usePresentation();
    const { players, outcome } = matchStatus(match);
-   const [selected, setSelected] = useState<string | null>(null);
+   const { selected } = phase;
    const chosen = players.find(({ id }) => id === selected);
    const removed = phase.removed;
    /**
@@ -221,7 +358,11 @@ export function AbsenceScreen({
                   Al confirmar se mostrará su rol. No sumará puntos en esta ronda y volverá en la
                   siguiente.
                </Text>
-               <PlayerChoice players={players} selected={selected} onSelect={setSelected} />
+               <PlayerChoice
+                  players={players}
+                  selected={selected}
+                  onSelect={(id) => dispatch({ type: 'select-player', id })}
+               />
             </>
          )}
       </Page>
@@ -236,6 +377,22 @@ const styles = StyleSheet.create({
       paddingVertical: space.lg,
    },
    absenceTitle: { fontSize: typeSize.title },
+   center: { flexGrow: 1, justifyContent: 'center', gap: space.md, paddingBottom: space.xl },
+   mode: {
+      backgroundColor: color.glass,
+      borderColor: color.border,
+      borderWidth: 1,
+      borderRadius: radius.control,
+      padding: space.lg,
+   },
+   modeLabel: { fontSize: typeSize.section },
+   description: { gap: space.xs },
+   handoff: { alignItems: 'center', gap: space.sm },
+   voter: { fontSize: typeSize.display, color: color.accent, textAlign: 'center' },
+   instruction: { fontSize: typeSize.section, textAlign: 'center' },
+   hint: { textAlign: 'center' },
+   art: { width: '100%', height: size.swatch * 4 },
+   landscapeArt: { width: '42%', height: size.swatch * 3 },
    voteHeader: { paddingTop: space.md },
    compactHeader: { paddingTop: space.xs },
    compactTitle: { fontSize: typeSize.section },

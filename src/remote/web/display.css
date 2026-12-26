@@ -277,6 +277,38 @@ h1 {
    text-align: center;
    font-size: 1.45em;
 }
+[data-phase='podium'] #group {
+   flex-basis: 58%;
+}
+[data-phase='podium'] #players {
+   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+   align-items: end;
+}
+[data-phase='podium'] #players .safe span {
+   color: var(--mint);
+}
+[data-phase='podium'] #players :is(.left-step, .right-step) {
+   grid-row: 1;
+   min-height: 8em;
+}
+[data-phase='podium'] #players .left-step {
+   grid-column: 1;
+}
+[data-phase='podium'] #players .right-step {
+   grid-column: 3;
+}
+[data-phase='podium'] #players .center-step {
+   grid-area: 1 / 2;
+   min-height: 12em;
+   background: var(--ink-800);
+}
+[data-phase='podium'] #players .unknown {
+   color: var(--ink-400);
+   font-weight: 800;
+}
+[data-phase='podium'] #players :is(.civil, .impostor) span {
+   color: var(--signal);
+}
 [data-phase='poll'] #players:not(.many) {
    grid-template-columns: minmax(0, 1fr);
 }

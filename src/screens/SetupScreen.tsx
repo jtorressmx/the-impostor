@@ -17,6 +17,7 @@ import {
    POINTS,
    recommendedSeconds,
    setupProblem,
+   votesFor,
 } from '../game/rules';
 import { startRoundAction, type GameAction } from '../game/state';
 import type { GameData, Player } from '../game/types';
@@ -68,7 +69,7 @@ const instructions = [
    ],
    [
       'Debate y expulsa',
-      'Definan cuántas personas expulsar en Ajustes de partida. Si ya hay acuerdo, elijan «Expulsión directa» en las opciones del debate. Los civiles ganan al expulsar a todos los impostores. Los impostores ganan si superan a los civiles o quedan uno contra uno. Un empate de dos o más por bando permite seguir jugando.',
+      'Definan cuántas personas expulsar en Ajustes de partida. Durante el debate, pulsen «Votar» y elijan «Por turnos» o, si ya hay acuerdo, «Expulsión directa». Los civiles ganan al expulsar a todos los impostores. Los impostores ganan si superan a los civiles o quedan uno contra uno. Un empate de dos o más por bando permite seguir jugando.',
    ],
    [
       'Vota por turnos',
@@ -209,6 +210,7 @@ function RulesPage({
    const { setup } = data;
    const duration = debateTimeLabel(setup.seconds ?? recommendedSeconds(setup.players.length));
    const rounds = roundOptions[setup.roundLimit].label;
+
    return (
       <Page>
          <View style={styles.subheader}>
@@ -238,6 +240,54 @@ function RulesPage({
                checked={setup.impostorGuess}
                onChange={(impostorGuess) => dispatch({ type: 'setup', patch: { impostorGuess } })}
             />
+         </View>
+         <View style={[styles.surface, styles.settings]}>
+            <ToggleRow
+               title="Votación por turnos"
+               icon={UsersIcon}
+               description={
+                  setup.turnVoting
+                     ? 'Al votar, elige entre pasar el celular y expulsar directamente.'
+                     : 'El grupo expulsa directamente, sin pasar el celular.'
+               }
+               showDescription
+               checked={setup.turnVoting}
+               onChange={(turnVoting) => dispatch({ type: 'setup', patch: { turnVoting } })}
+            />
+            {setup.turnVoting ? (
+               <>
+                  <View style={styles.optionDivider} />
+                  <View style={styles.ballotSetting}>
+                     <Text face="sans600" style={styles.ballotTitle}>
+                        Votos por persona
+                     </Text>
+                     <Text style={layout.muted}>
+                        Máximo de sospechosos distintos que puede elegir cada jugador.
+                     </Text>
+                     <Stepper
+                        min={1}
+                        max={votesFor(setup.players.length)}
+                        value={setup.votesPerPlayer}
+                        onChange={(votesPerPlayer) =>
+                           dispatch({ type: 'setup', patch: { votesPerPlayer } })
+                        }
+                     />
+                  </View>
+                  <View style={styles.optionDivider} />
+                  <ToggleRow
+                     title="Conteo en vivo"
+                     showDescription
+                     icon={EyeIcon}
+                     description={
+                        setup.liveTally
+                           ? 'La vista remota muestra el total después de cada turno.'
+                           : 'La vista remota espera al podio para mostrar los votos.'
+                     }
+                     checked={setup.liveTally}
+                     onChange={(liveTally) => dispatch({ type: 'setup', patch: { liveTally } })}
+                  />
+               </>
+            ) : null}
          </View>
          <View style={[styles.surface, styles.ballotSetting]}>
             <Text face="sans600" style={styles.ballotTitle}>
@@ -424,10 +474,10 @@ export function SetupScreen({
          <View
             style={[
                styles.headerActions,
-               wide && styles.wideHeader,
                {
                   top: insets.top + (wide ? space.xl : space.inset),
                   left: insets.left + (wide ? space.xl : space.md),
+                  right: insets.right + (wide ? space.xl : space.md),
                },
             ]}
             pointerEvents="box-none"
@@ -447,7 +497,8 @@ export function SetupScreen({
                large={wide}
                onPress={() => dispatch({ type: 'ranking', open: true })}
             />
-            <RemoteViewButton />
+            <View pointerEvents="none" style={layout.fill} />
+            <RemoteViewButton large={wide} />
          </View>
          {sheet === 'impostors' ? (
             <Sheet
@@ -921,7 +972,6 @@ const styles = StyleSheet.create({
       flexDirection: 'row',
       gap: space.sm,
    },
-   wideHeader: { right: space.xl, justifyContent: 'space-between' },
    helpArt: { height: 128 },
    helpRow: { gap: 4, paddingVertical: 6 },
    roleSummary: {
