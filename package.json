@@ -8,6 +8,7 @@
       "node": "^22.13.0 || ^24.3.0 || >=26.0.0"
    },
    "scripts": {
+      "clean": "node scripts/clean.mjs",
       "start": "expo start",
       "android": "expo start --android",
       "ios": "expo start --ios",
